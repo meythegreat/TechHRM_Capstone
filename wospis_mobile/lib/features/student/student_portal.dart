@@ -11,6 +11,10 @@ import '../../core/json_util.dart';
 import '../../core/offline/offline_attendance_outbox.dart';
 import '../../core/widgets/common.dart';
 import '../auth/auth_provider.dart';
+import '../parity/attendance_parity.dart';
+import '../parity/bulletin_screens.dart';
+import '../parity/schedule_parity.dart';
+import 'offline_attendance_screen.dart';
 import '../sync/media_tools.dart';
 import '../sync/student_extras.dart';
 
@@ -30,6 +34,7 @@ class StudentOverviewScreen extends StatelessWidget {
         return PageBody(
           onRefresh: reload,
           children: [
+            const BulletinBoard(),
             if (currentActivities.isNotEmpty) ...[
               for (final act in currentActivities)
                 Container(
@@ -120,6 +125,7 @@ class StudentAttendanceScreen extends StatefulWidget {
 
 class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> with WidgetsBindingObserver {
   final _code = TextEditingController();
+  final _activityCode = TextEditingController();
   final _outbox = OfflineAttendanceOutbox();
   List<Map<String, dynamic>> _pending = [];
   bool _syncing = false;
@@ -144,6 +150,7 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> with 
     WidgetsBinding.instance.removeObserver(this);
     _connectivitySub?.cancel();
     _code.dispose();
+    _activityCode.dispose();
     super.dispose();
   }
 
@@ -200,10 +207,16 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> with 
         row['cleaning_after_path'].toString().isNotEmpty;
   }
 
-  Future<void> _clock(BuildContext context, Map<String, dynamic>? open, Future<void> Function() reload, {String method = 'passcode'}) async {
+  bool _isActivityCode(String raw) => raw.toUpperCase().startsWith('THRM1A|');
+
+  Future<void> _clock(BuildContext context, Map<String, dynamic>? open, Map<String, dynamic>? openActivity, Future<void> Function() reload, {String method = 'passcode'}) async {
     final raw = _code.text.trim();
     if (raw.isEmpty) {
       toast(context, 'Enter the passcode or scan the QR code.', error: true);
+      return;
+    }
+    if (_isActivityCode(raw)) {
+      await _timeActivity(context, openActivity, reload, raw: raw, method: method);
       return;
     }
     if (open != null && _needsCleaningProof(open) && !_cleaningProofReady(open)) {
@@ -211,20 +224,50 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> with 
       return;
     }
     final api = context.read<AuthProvider>().api;
+    final fallback = open == null ? 'Shift started.' : 'Shift ended.';
     await runAction(context, () async {
-      if (open == null) {
-        await api.post('/attendance/secure-clock-in', {
-          'token_code': raw,
-          'method': method,
-        });
-      } else {
-        await api.put('/attendance/secure-clock-out/${open['id']}', {
-          'token_code': raw,
-          'method': method,
-        });
-      }
+      final result = open == null
+          ? asMap(await api.post('/attendance/secure-clock-in', {
+              'token_code': raw,
+              'method': method,
+            }))
+          : asMap(await api.put('/attendance/secure-clock-out/${open['id']}', {
+              'token_code': raw,
+              'method': method,
+            }));
       _code.clear();
-    }, success: open == null ? 'Shift started.' : 'Shift ended.', reload: reload);
+      final message = textOf(result['message'], fallback);
+      if (context.mounted) toast(context, message == '—' ? fallback : message);
+    }, reload: reload);
+  }
+
+  Future<void> _timeActivity(BuildContext context, Map<String, dynamic>? openActivity, Future<void> Function() reload, {String? raw, String method = 'passcode'}) async {
+    final code = (raw ?? _activityCode.text).trim();
+    if (code.isEmpty) {
+      toast(context, 'Enter the activity passcode or scan the activity QR code.', error: true);
+      return;
+    }
+    if (openActivity != null && _needsCleaningProof(openActivity) && !_cleaningProofReady(openActivity)) {
+      toast(context, 'Capture the before and after surroundings photos below before you time out.', error: true);
+      return;
+    }
+    final api = context.read<AuthProvider>().api;
+    final fallback = openActivity == null ? 'Activity clock-in saved.' : 'Activity timed out.';
+    await runAction(context, () async {
+      final result = openActivity == null
+          ? asMap(await api.post('/attendance/secure-clock-in', {
+              'token_code': code,
+              'method': method,
+            }))
+          : asMap(await api.put('/attendance/secure-clock-out/${openActivity['id']}', {
+              'token_code': code,
+              'method': method,
+            }));
+      _activityCode.clear();
+      if (raw != null) _code.clear();
+      final message = textOf(result['message'], fallback);
+      if (context.mounted) toast(context, message == '—' ? fallback : message);
+    }, reload: reload);
   }
 
   @override
@@ -236,15 +279,26 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> with 
         _reloadHours = reload;
         final summary = asMap(data);
         final history = asMaps(summary['history']);
-        final dtr = history.where((row) {
+        bool meetingLog(Map<String, dynamic> row) {
           final label = '${row['attendance_type'] ?? ''} ${row['work_type'] ?? ''}'.toLowerCase();
-          return row['rendered_hour_event_id'] == null && !label.contains('meeting');
+          return label.contains('meeting');
+        }
+        final dtr = history.where((row) {
+          if (row['rendered_hour_event_id'] != null) return meetingLog(row) || row['time_out'] == null;
+          return !meetingLog(row);
         });
         Map<String, dynamic>? open;
+        Map<String, dynamic>? openActivity;
+        final explicitActivity = asMap(summary['open_activity']);
+        if (explicitActivity.isNotEmpty && explicitActivity['time_out'] == null && explicitActivity['id'] != null) {
+          openActivity = explicitActivity;
+        }
         for (final row in history) {
-          if (row['time_out'] == null && row['rendered_hour_event_id'] == null) {
-            open = row;
-            break;
+          if (row['time_out'] != null) continue;
+          if (row['rendered_hour_event_id'] == null) {
+            open ??= row;
+          } else {
+            openActivity ??= row;
           }
         }
         return PageBody(
@@ -260,6 +314,7 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> with 
               StatCard(label: 'Remaining', value: numOf(summary['remaining_hours']).toStringAsFixed(1), icon: Icons.hourglass_bottom, color: Colors.orange.shade800),
             ]),
             const SizedBox(height: 16),
+            ClassClockInRequestForm(clockedIn: open != null),
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
@@ -300,7 +355,7 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> with 
                         TextField(controller: _code, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Passcode or QR payload')),
                         const SizedBox(height: 12),
                         Row(children: [
-                          Expanded(child: FilledButton(onPressed: () => _clock(context, open, reload), child: Text(open == null ? 'Clock in' : 'Clock out'))),
+                          Expanded(child: FilledButton(onPressed: () => _clock(context, open, openActivity, reload), child: Text(open == null ? 'Clock in' : 'Clock out'))),
                           const SizedBox(width: 8),
                           Expanded(
                             child: OutlinedButton.icon(
@@ -308,7 +363,7 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> with 
                                 final scanned = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const QrScanScreen()));
                                 if (scanned == null || !context.mounted) return;
                                 _code.text = scanned;
-                                await _clock(context, open, reload, method: 'qr');
+                                await _clock(context, open, openActivity, reload, method: 'qr');
                               },
                               icon: const Icon(Icons.qr_code_scanner),
                               label: const Text('Scan QR'),
@@ -321,9 +376,80 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> with 
                 ],
               ),
             ),
+            if (openActivity != null) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF064E3B), Color(0xFF0F766E)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('ACTIVITY IN PROGRESS', style: TextStyle(color: Color(0xFFA7F3D0), fontWeight: FontWeight.w800, letterSpacing: 1.1, fontSize: 12)),
+                    const SizedBox(height: 6),
+                    Text(
+                      textOf(openActivity['work_type'] ?? openActivity['attendance_type'], 'Year activity'),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Timed in ${whenOf(openActivity['time_in'])}. Time out with this activity’s passcode or QR code. Hours are added only when you time out.',
+                      style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600),
+                    ),
+                    if (_needsCleaningProof(openActivity)) ...[
+                      const SizedBox(height: 10),
+                      FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: kInk),
+                        onPressed: () => _captureProof(context, openActivity!, reload),
+                        child: Text(_cleaningProofReady(openActivity) ? 'Replace cleaning photo' : (openActivity['cleaning_before_path'] == null ? 'Capture before photo' : 'Capture after photo')),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+                      child: Column(
+                        children: [
+                          TextField(controller: _activityCode, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Activity passcode or QR payload')),
+                          const SizedBox(height: 12),
+                          Row(children: [
+                            Expanded(child: FilledButton(onPressed: () => _timeActivity(context, openActivity, reload), child: const Text('Time out'))),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () async {
+                                  final scanned = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const QrScanScreen()));
+                                  if (scanned == null || !context.mounted) return;
+                                  _activityCode.text = scanned;
+                                  await _timeActivity(context, openActivity, reload, raw: scanned, method: 'qr');
+                                },
+                                icon: const Icon(Icons.qr_code_scanner),
+                                label: const Text('Scan QR'),
+                              ),
+                            ),
+                          ]),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             OutlinedButton.icon(
-              onPressed: () => _offlineRequest(context, reload),
+              onPressed: () async {
+                final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const OfflineAttendanceScreen()));
+                if (saved == true && mounted) {
+                  await _refreshPending();
+                  await reload();
+                }
+              },
               icon: const Icon(Icons.wifi_off),
               label: const Text('Offline manual attendance'),
             ),
@@ -346,11 +472,11 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> with 
               for (final item in _pending)
                 RecordCard(
                   title: textOf(item['reason'], 'Offline attendance'),
+                  trailing: textOf(item['request_type']) == 'janitorial' ? 'Janitorial' : textOf(item['request_type']) == 'class_hours' ? 'Class hours' : 'Queued',
                   subtitle: [
                     for (final shift in asMaps(item['shifts']))
                       '${textOf(shift['date'])} · ${whenOf(shift['time_in'])}–${whenOf(shift['time_out'])}',
                   ].join('\n'),
-                  trailing: 'Queued',
                   onTap: () async {
                     final discard = await showDialog<bool>(
                       context: context,
@@ -385,129 +511,13 @@ class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> with 
             for (final row in dtr)
               RecordCard(
                 title: whenOf(row['time_in']),
-                subtitle: 'Out: ${whenOf(row['time_out'])} · ${textOf(row['attendance_type'] ?? row['work_type'])}',
+                subtitle: 'Out: ${whenOf(row['time_out'])} · ${textOf(row['attendance_type'] ?? row['work_type'])} · ${(row['rendered_hour_event_id'] != null ? numOf(row['activity_hours']) : numOf(row['computed_hours'] ?? row['rendered_hours'])).toStringAsFixed(2)} hrs',
                 trailing: textOf(row['status']),
               ),
           ],
         );
       },
     );
-  }
-
-  Future<void> _offlineRequest(BuildContext context, Future<void> Function() reload) async {
-    final shifts = <Map<String, TextEditingController>>[
-      {
-        'date': TextEditingController(text: DateTime.now().toIso8601String().split('T').first),
-        'time_in': TextEditingController(text: '08:00'),
-        'time_out': TextEditingController(text: '12:00'),
-      },
-    ];
-    final reason = TextEditingController(text: 'Office had no internet; submitted for supervisor approval.');
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setLocal) => AlertDialog(
-            title: const Text('Offline manual attendance'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'Use this when the office had no internet. If you are offline, the request stays on this device and uploads when you reconnect. Hours appear on your DTR only after supervisor approval.',
-                  ),
-                  const SizedBox(height: 12),
-                  for (var i = 0; i < shifts.length; i++) ...[
-                    Align(alignment: Alignment.centerLeft, child: Text('Shift ${i + 1}', style: const TextStyle(fontWeight: FontWeight.w700))),
-                    TextField(controller: shifts[i]['date'], decoration: const InputDecoration(labelText: 'Date (YYYY-MM-DD)')),
-                    ClockField(controller: shifts[i]['time_in']!, label: 'Time in'),
-                    ClockField(controller: shifts[i]['time_out']!, label: 'Time out'),
-                    if (shifts.length > 1)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: () {
-                            setLocal(() {
-                              for (final c in shifts[i].values) {
-                                c.dispose();
-                              }
-                              shifts.removeAt(i);
-                            });
-                          },
-                          child: const Text('Remove shift'),
-                        ),
-                      ),
-                    const SizedBox(height: 8),
-                  ],
-                  if (shifts.length < 10)
-                    TextButton(
-                      onPressed: () {
-                        setLocal(() {
-                          shifts.add({
-                            'date': TextEditingController(text: DateTime.now().toIso8601String().split('T').first),
-                            'time_in': TextEditingController(text: '13:00'),
-                            'time_out': TextEditingController(text: '17:00'),
-                          });
-                        });
-                      },
-                      child: const Text('Add another shift'),
-                    ),
-                  TextField(controller: reason, decoration: const InputDecoration(labelText: 'Reason'), maxLines: 2),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-              FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Submit')),
-            ],
-          ),
-        );
-      },
-    );
-    if (saved != true || !context.mounted) {
-      for (final shift in shifts) {
-        for (final c in shift.values) {
-          c.dispose();
-        }
-      }
-      reason.dispose();
-      return;
-    }
-    final payload = <String, dynamic>{
-      'client_request_id': _outbox.newClientRequestId(),
-      'request_type': 'regular',
-      'reason': reason.text.trim(),
-      'shifts': [
-        for (final shift in shifts)
-          {
-            'date': shift['date']!.text.trim(),
-            'time_in': shift['time_in']!.text.trim(),
-            'time_out': shift['time_out']!.text.trim(),
-          },
-      ],
-    };
-    for (final shift in shifts) {
-      for (final c in shift.values) {
-        c.dispose();
-      }
-    }
-    reason.dispose();
-
-    try {
-      await context.read<AuthProvider>().api.post('/attendance/manual-requests', payload);
-      if (!context.mounted) return;
-      toast(context, 'Request submitted for supervisor approval.');
-      await reload();
-    } catch (error) {
-      if (shouldQueueOfflineAttendance(error)) {
-        final next = await _outbox.enqueue(payload);
-        if (!context.mounted) return;
-        setState(() => _pending = next);
-        toast(context, 'Saved on this device — will upload when online.');
-        return;
-      }
-      if (context.mounted) toast(context, errorText(error), error: true);
-    }
   }
 
   Future<void> _captureProof(BuildContext context, Map<String, dynamic> open, Future<void> Function() reload) async {
@@ -694,6 +704,9 @@ class StudentScheduleScreen extends StatelessWidget {
                   ),
                 ],
               ),
+            const SizedBox(height: 16),
+            const ScheduleSubmissionPanel(),
+            const GoogleCalendarCard(),
             const SizedBox(height: 16),
             const SectionTitle('Class schedule'),
             const Text('Class hours recorded beside your work schedule. They do not change clock-in.'),

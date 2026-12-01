@@ -94,6 +94,34 @@ class RenderedHourEvent extends Model
         return Carbon::parse($this->event_date->toDateString().' '.substr((string) $this->ends_at, 0, 5));
     }
 
+    /**
+     * When a meeting assembly is over, live QR codes and passcodes stop.
+     * Missing end times fall back to the start plus the credited hours.
+     */
+    public function assemblyCodesClosed(?Carbon $moment = null): bool
+    {
+        if ($this->kind !== self::ASSEMBLY) {
+            return false;
+        }
+
+        $end = $this->officialEnd();
+        if (!$end) {
+            $start = $this->officialStart();
+            if ($start) {
+                $minutes = max(60, (int) round(((float) $this->hours) * 60));
+                $end = $start->copy()->addMinutes($minutes);
+            } elseif ($this->event_date) {
+                $end = Carbon::parse($this->event_date->toDateString())->endOfDay();
+            }
+        }
+
+        if (!$end) {
+            return false;
+        }
+
+        return ($moment ?? Carbon::now())->greaterThanOrEqualTo($end);
+    }
+
     /** On time through one hour after the official time in. A later clock-in is late. */
     public function statusAt(Carbon $moment): string
     {

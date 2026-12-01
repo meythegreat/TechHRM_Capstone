@@ -293,7 +293,12 @@ export function StudentOfficerActivityHub() {
 
               {activityEventId && (
                 <div className="space-y-5">
-                  <ActivityQrCard eventId={Number(activityEventId)} />
+                  <ActivityQrCard
+                    eventId={Number(activityEventId)}
+                    kind={selectedEvent?.kind}
+                    eventDate={selectedEvent?.event_date}
+                    endsAt={selectedEvent?.ends_at}
+                  />
                   <ActivityAttendanceChecker
                     eventId={Number(activityEventId)}
                     eventDate={selectedEvent?.event_date}

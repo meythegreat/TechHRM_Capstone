@@ -5,6 +5,7 @@ import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Check,
+  CheckCircle2,
   Copy,
   KeyRound,
   Maximize2,
@@ -15,6 +16,8 @@ import {
   MapPin,
   AlertCircle,
   RefreshCw,
+  CalendarOff,
+  Send,
 } from 'lucide-react';
 import {
   janitorialGroupService,
@@ -30,7 +33,8 @@ import { JanitorialProofReview } from './JanitorialProofReview';
 type PasscodeSession = JanitorialCodeSession & { token_code: string };
 type QrSession = JanitorialCodeSession & { payload: string };
 
-const formatCountdown = (seconds: number) => `0:${String(Math.max(0, seconds) % 60).padStart(2, '0')}`;
+const formatCountdown = (seconds: number) =>
+  `0:${String(Math.max(0, seconds) % 60).padStart(2, '0')}`;
 
 const apiError = (error: unknown, fallback: string) => {
   if (!axios.isAxiosError(error)) return fallback;
@@ -38,9 +42,34 @@ const apiError = (error: unknown, fallback: string) => {
   return typeof message === 'string' && message.trim() !== '' ? message : fallback;
 };
 
+const absenceStatusTone = (status: string) => {
+  if (status === 'Pending') return 'border-amber-200 bg-amber-50 text-amber-800';
+  if (status === 'Approved') return 'border-emerald-200 bg-emerald-50 text-emerald-800';
+  return 'border-rose-200 bg-rose-50 text-rose-800';
+};
+
+const absenceStatusAccent = (status: string) => {
+  if (status === 'Pending') return 'bg-amber-500';
+  if (status === 'Approved') return 'bg-emerald-500';
+  return 'bg-rose-500';
+};
+
+const formatAbsenceDate = (value: string) => {
+  const iso = String(value || '').slice(0, 10);
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return value;
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+};
+
 export function JanitorialCodeScreen() {
   const [groups, setGroups] = useState<JanitorialGroup[]>([]);
   const [groupId, setGroupId] = useState<number | null>(null);
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null);
   const [loadingGroups, setLoadingGroups] = useState(true);
   const [passcode, setPasscode] = useState<PasscodeSession | null>(null);
   const [qr, setQr] = useState<QrSession | null>(null);
@@ -60,10 +89,15 @@ export function JanitorialCodeScreen() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([axios.get('/api/user'), janitorialGroupService.list(), janitorialGroupService.absenceRequests()])
+    Promise.all([
+      axios.get('/api/user'),
+      janitorialGroupService.list(),
+      janitorialGroupService.absenceRequests(),
+    ])
       .then(([userRes, rows, absenceRows]) => {
         if (cancelled) return;
         const userId = Number(userRes.data?.id);
+        setCurrentUserId(userId);
         const mine = rows.filter((group) => group.supervisor?.id === userId);
         setGroups(mine);
         setAbsences(absenceRows.filter((row) => row.user_id === userId));
@@ -120,7 +154,9 @@ export function JanitorialCodeScreen() {
   useEffect(() => {
     if (!passcode?.expires_at) return undefined;
     const timer = setInterval(() => {
-      setPasscodeSeconds(Math.max(0, Math.ceil((new Date(passcode.expires_at).getTime() - Date.now()) / 1000)));
+      setPasscodeSeconds(
+        Math.max(0, Math.ceil((new Date(passcode.expires_at).getTime() - Date.now()) / 1000))
+      );
     }, 1000);
     return () => clearInterval(timer);
   }, [passcode?.expires_at]);
@@ -128,7 +164,9 @@ export function JanitorialCodeScreen() {
   useEffect(() => {
     if (!qr?.expires_at) return undefined;
     const timer = setInterval(() => {
-      setQrSeconds(Math.max(0, Math.ceil((new Date(qr.expires_at).getTime() - Date.now()) / 1000)));
+      setQrSeconds(
+        Math.max(0, Math.ceil((new Date(qr.expires_at).getTime() - Date.now()) / 1000))
+      );
     }, 1000);
     return () => clearInterval(timer);
   }, [qr?.expires_at]);
@@ -137,13 +175,18 @@ export function JanitorialCodeScreen() {
     if (!qr?.payload) return undefined;
     const draw = (canvas: HTMLCanvasElement | null, width: number) => {
       if (!canvas) return;
-      QRCode.toCanvas(canvas, qr.payload, { width, margin: 1, errorCorrectionLevel: 'M' }).catch(() => {
-        setError('Unable to draw the QR code.');
-      });
+      QRCode.toCanvas(canvas, qr.payload, { width, margin: 1, errorCorrectionLevel: 'M' }).catch(
+        () => {
+          setError('Unable to draw the QR code.');
+        }
+      );
     };
     draw(canvasRef.current, 220);
     if (expanded) {
-      const size = Math.max(280, Math.min(480, window.innerWidth - 64, window.innerHeight - 320));
+      const size = Math.max(
+        280,
+        Math.min(480, window.innerWidth - 64, window.innerHeight - 320)
+      );
       draw(expandedRef.current, size);
     }
     return undefined;
@@ -151,6 +194,7 @@ export function JanitorialCodeScreen() {
 
   const selected = groups.find((group) => group.id === groupId) ?? null;
   const fixedHours = Number(qr?.fixed_hours ?? passcode?.fixed_hours ?? 4);
+  const pendingAbsences = absences.filter((row) => row.status === 'Pending').length;
 
   const copyPasscode = async () => {
     if (!passcode?.token_code) return;
@@ -267,73 +311,174 @@ export function JanitorialCodeScreen() {
         </div>
       )}
 
+      {/* SUPERVISOR ABSENCE REQUEST CARD */}
       {!loadingGroups && groups.length > 0 && (
-        <section className="rounded-[1.75rem] border border-slate-200/90 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-black tracking-tight text-slate-900">Request an absence</h2>
-          <p className="mt-1 text-xs font-medium leading-relaxed text-slate-500">
-            Send the date and reason to the WSPO coordinator. You stay on duty until they approve it. After approval, members record that day as offline attendance.
-          </p>
-          <form
-            className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[10rem_1fr_auto]"
-            onSubmit={async (event) => {
-              event.preventDefault();
-              setSavingAbsence(true);
-              setAbsenceNotice('');
-              try {
-                const res = await janitorialGroupService.requestAbsence(absentOn, absenceReason.trim());
-                setAbsenceError(false);
-                setAbsenceNotice(res.message || 'Request sent.');
-                setAbsenceReason('');
-                const rows = await janitorialGroupService.absenceRequests();
-                setAbsences(rows);
-              } catch (err) {
-                setAbsenceError(true);
-                setAbsenceNotice(apiError(err, 'Could not send the absence request.'));
-              } finally {
-                setSavingAbsence(false);
-              }
-            }}
-          >
-            <input
-              type="date"
-              required
-              min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)}
-              value={absentOn}
-              onChange={(event) => setAbsentOn(event.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-800"
+        <section className="overflow-hidden rounded-[1.75rem] border border-slate-200/90 bg-white shadow-sm">
+          <div className="relative overflow-hidden bg-slate-950 px-6 py-5 text-white">
+            <div
+              className="pointer-events-none absolute inset-0 opacity-20"
+              style={{
+                backgroundImage: 'radial-gradient(rgba(148,163,184,0.4) 1px, transparent 1px)',
+                backgroundSize: '18px 18px',
+              }}
+              aria-hidden="true"
             />
-            <input
-              required
-              maxLength={500}
-              value={absenceReason}
-              onChange={(event) => setAbsenceReason(event.target.value)}
-              placeholder="Reason"
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-800"
+            <div
+              className={`pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full blur-3xl ${
+                pendingAbsences > 0 ? 'bg-amber-500/25' : 'bg-indigo-600/20'
+              }`}
+              aria-hidden="true"
             />
-            <button
-              type="submit"
-              disabled={savingAbsence}
-              className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white disabled:opacity-45"
+
+            <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+              <div className="flex items-start gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/30">
+                  <CalendarOff className="h-5 w-5" />
+                </span>
+                <div>
+                  <h2 className="text-base font-black tracking-tight text-white">
+                    Request an Absence
+                  </h2>
+                  <p className="mt-1 max-w-2xl text-xs font-medium leading-relaxed text-slate-300">
+                    Send the date and reason to the WSPO coordinator. You stay on duty until they approve it. After approval, members record that day as offline attendance.
+                  </p>
+                </div>
+              </div>
+
+              {pendingAbsences > 0 && (
+                <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-amber-400/30 bg-amber-500/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400" />
+                  {pendingAbsences} Pending
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="p-6">
+            <form
+              className="grid grid-cols-1 items-end gap-3.5 sm:grid-cols-[11rem_1fr_auto]"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                setSavingAbsence(true);
+                setAbsenceNotice('');
+                try {
+                  const res = await janitorialGroupService.requestAbsence(
+                    absentOn,
+                    absenceReason.trim()
+                  );
+                  setAbsenceError(false);
+                  setAbsenceNotice(res.message || 'Request sent.');
+                  setAbsenceReason('');
+                  const rows = await janitorialGroupService.absenceRequests();
+                  setAbsences(
+                    currentUserId ? rows.filter((row) => row.user_id === currentUserId) : rows
+                  );
+                } catch (err) {
+                  setAbsenceError(true);
+                  setAbsenceNotice(apiError(err, 'Could not send the absence request.'));
+                } finally {
+                  setSavingAbsence(false);
+                }
+              }}
             >
-              {savingAbsence ? 'Sending…' : 'Request'}
-            </button>
-          </form>
-          {absenceNotice && (
-            <p className={`mt-3 text-xs font-bold ${absenceError ? 'text-rose-700' : 'text-emerald-700'}`}>{absenceNotice}</p>
-          )}
-          {absences.length > 0 && (
-            <ul className="mt-4 space-y-2">
-              {absences.map((row) => (
-                <li key={row.id} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">
-                  <span className="font-extrabold text-slate-900">{row.absent_on}</span>
-                  {' · '}
-                  {row.status}
-                  {' · '}
-                  {row.reason}
-                </li>
-              ))}
-            </ul>
-          )}
+              <div>
+                <label className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                  Absence Date
+                </label>
+                <input
+                  type="date"
+                  required
+                  min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+                    .toISOString()
+                    .slice(0, 10)}
+                  value={absentOn}
+                  onChange={(event) => setAbsentOn(event.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-bold text-slate-800 outline-none transition focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-600/20"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                  Reason
+                </label>
+                <input
+                  required
+                  maxLength={500}
+                  value={absenceReason}
+                  onChange={(event) => setAbsenceReason(event.target.value)}
+                  placeholder="Enter reason for absence…"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800 outline-none transition placeholder:font-medium placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-600/20"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingAbsence}
+                className="inline-flex h-[42px] items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 text-xs font-extrabold uppercase tracking-wider text-white shadow-sm transition hover:bg-blue-600 disabled:opacity-45"
+              >
+                <Send className="h-3.5 w-3.5" />
+                {savingAbsence ? 'Sending…' : 'Request'}
+              </button>
+            </form>
+
+            {absenceNotice && (
+              <div
+                role={absenceError ? 'alert' : 'status'}
+                className={`mt-4 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-bold ${
+                  absenceError
+                    ? 'border-rose-200 bg-rose-50 text-rose-700'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                }`}
+              >
+                {absenceError ? (
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                )}
+                <span>{absenceNotice}</span>
+              </div>
+            )}
+
+            {absences.length > 0 && (
+              <div className="mt-5 border-t border-slate-100 pt-4">
+                <p className="mb-2.5 text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                  Submitted Absence Requests ({absences.length})
+                </p>
+                <ul className="space-y-2.5">
+                  {absences.map((row) => (
+                    <li
+                      key={row.id}
+                      className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-50/60 px-5 py-3.5"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`absolute inset-y-3 left-0 w-1 rounded-r-full ${absenceStatusAccent(
+                          row.status
+                        )}`}
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2 pl-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-xs font-extrabold text-slate-900">
+                              {formatAbsenceDate(row.absent_on)}
+                            </span>
+                            <span
+                              className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${absenceStatusTone(
+                                row.status
+                              )}`}
+                            >
+                              {row.status}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs font-medium text-slate-600">{row.reason}</p>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         </section>
       )}
 
@@ -408,7 +553,9 @@ export function JanitorialCodeScreen() {
 
               <div className="mt-6 rounded-2xl border border-slate-100 bg-slate-50/80 px-4 py-3 text-center">
                 <p className="text-xs font-bold text-slate-700">
-                  {passcode ? `Refreshes in ${formatCountdown(passcodeSeconds)}` : 'Preparing passcode…'}
+                  {passcode
+                    ? `Refreshes in ${formatCountdown(passcodeSeconds)}`
+                    : 'Preparing passcode…'}
                 </p>
                 <p className="mt-1 text-[11px] font-medium text-slate-500">
                   Expires immediately when refreshed.
@@ -509,20 +656,25 @@ export function JanitorialCodeScreen() {
               }}
               aria-hidden="true"
             />
-            <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-emerald-500/20 blur-3xl" aria-hidden="true" />
+            <div
+              className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-emerald-500/20 blur-3xl"
+              aria-hidden="true"
+            />
             <div className="relative z-10 flex items-start gap-3.5">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/30">
                 <Clock className="h-5 w-5" />
               </span>
               <div>
-                <h2 className="text-base font-black tracking-tight text-white">Supervising Hours</h2>
+                <h2 className="text-base font-black tracking-tight text-white">
+                  Supervising Hours
+                </h2>
                 <p className="mt-1 text-xs font-medium leading-relaxed text-slate-300">
                   Submit a live on-site photo as proof of presence for your supervising shift.
                 </p>
               </div>
             </div>
           </div>
-          <div className="p-6">
+          <div className="space-y-4 p-6">
             <HelpDisclosure
               variant="inline"
               title="Supervising hours guidelines"
@@ -610,7 +762,7 @@ export function JanitorialCodeScreen() {
               </motion.div>
             )}
           </AnimatePresence>,
-          document.body,
+          document.body
         )}
     </div>
   );

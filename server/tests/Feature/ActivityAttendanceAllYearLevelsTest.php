@@ -747,6 +747,43 @@ class ActivityAttendanceAllYearLevelsTest extends TestCase
         ]);
     }
 
+    public function test_assembly_codes_stop_once_the_meeting_has_finished(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-10-28 16:59:00'));
+        $staff = $this->makeUser('WSPO Staff', 'WSPO Coordinator');
+        $rep = $this->makeStudent('Year One Rep', 1, '2026-7001');
+        $group = DailyCleaningGroup::create(['name' => 'Finished Assembly']);
+        $this->attachMembers($group, [$rep->id], $rep->id);
+        $this->assignAssemblyRep(1, $rep->id);
+
+        Sanctum::actingAs($staff);
+        $eventId = (int) $this->postJson('/api/financial/hour-events', [
+            'kind' => 'meeting_assembly',
+            'title' => 'Meeting assembly',
+            'event_date' => '2026-10-28',
+            'group_id' => $group->id,
+            'starts_at' => '13:00',
+            'ends_at' => '17:00',
+        ])->assertCreated()->json('event.id');
+
+        Sanctum::actingAs($rep);
+        $this->getJson('/api/attendance/activity-qr?event_id='.$eventId)->assertOk();
+        $this->getJson('/api/attendance/activity-passcode?event_id='.$eventId)->assertOk();
+
+        Carbon::setTestNow(Carbon::parse('2026-10-28 17:00:00'));
+        $this->getJson('/api/attendance/activity-qr?event_id='.$eventId)
+            ->assertStatus(422)
+            ->assertJsonPath('event_finished', true);
+        $this->getJson('/api/attendance/activity-passcode?event_id='.$eventId)
+            ->assertStatus(422)
+            ->assertJsonPath('event_finished', true);
+
+        $this->assertSame(
+            0,
+            DB::table('daily_tokens')->where('event_id', $eventId)->where('expires_at', '>', now())->count()
+        );
+    }
+
     public function test_devotional_hours_are_credited_when_timing_out_after_the_window(): void
     {
         $staff = $this->makeUser('WSPO Staff', 'WSPO Coordinator');

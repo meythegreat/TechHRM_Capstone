@@ -4,6 +4,9 @@ import '../../core/api/api_client.dart';
 import '../../core/json_util.dart';
 import '../../core/widgets/common.dart';
 import '../auth/auth_provider.dart';
+import '../parity/attendance_parity.dart';
+import '../parity/bulletin_screens.dart';
+import '../parity/schedule_parity.dart';
 import '../sync/media_tools.dart';
 import '../sync/staff_extras.dart';
 import '../sync/student_extras.dart';
@@ -51,6 +54,8 @@ class StaffDashboardScreen extends StatelessWidget {
           return PageBody(
             onRefresh: reload,
             children: [
+              const BulletinBoard(),
+              const JanitorialFinalPanel(),
               Text(auth.userName ?? 'Admin', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
               Text(auth.userRole ?? ''),
               const SizedBox(height: 12),
@@ -93,6 +98,8 @@ class StaffDashboardScreen extends StatelessWidget {
         return PageBody(
           onRefresh: reload,
           children: [
+            const BulletinBoard(),
+            const JanitorialFinalPanel(),
             Text(auth.userName ?? 'Staff', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
             Text('${auth.userRole} · ${auth.userDepartment}'),
             if (auth.userRole == 'Department Secretary')
@@ -334,7 +341,7 @@ class _TimesheetsScreenState extends State<TimesheetsScreen> {
       'time_in': timeIn.text.trim(),
       'time_out': timeOut.text.trim(),
       'task_description': note.text.trim(),
-    }), success: 'Manual time saved.', reload: reload);
+    }), success: 'Manual time saved and accepted.', reload: reload);
     note.dispose();
     timeIn.dispose();
     timeOut.dispose();
@@ -419,6 +426,7 @@ class SchedulesScreen extends StatelessWidget {
               OutlinedButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExtraServiceSheet())), child: const Text('Extra Service letter')),
             ],
             if (auth.userRole == 'WSPO Staff' || auth.userRole == 'Super Admin') const SemesterEditor(),
+            const ScheduleSubmissionReviewPanel(),
             const OrganizationCalendar(),
             if (shifts.isEmpty) const EmptyNote('No shifts yet.'),
             for (final shift in shifts)
@@ -761,6 +769,7 @@ class AttendanceHubScreen extends StatelessWidget {
           onRefresh: reload,
           children: [
             const SectionTitle('Attendance hub'),
+            const ClassClockInReviewPanel(),
             if (clocksAsStudent)
               const Text('Your duty hours use My Attendance / DTR with a supervisor passcode or QR. This hub is for campus group activities only.'),
             if (canIssueDaily) ...[

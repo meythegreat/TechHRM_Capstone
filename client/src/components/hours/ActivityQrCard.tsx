@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { motion } from 'framer-motion';
-import { AlertCircle, KeyRound, Maximize2, QrCode, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, KeyRound, Maximize2, QrCode, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import axios from 'axios';
 import { formatClockTime } from '../../utils/scheduleTime';
@@ -21,7 +21,27 @@ interface QrSession {
 
 const formatCountdown = (seconds: number) => `0:${String(seconds % 60).padStart(2, '0')}`;
 
-export function ActivityQrCard({ eventId }: { eventId: number }) {
+const finishedCopy = (endsAt?: string | null) =>
+  `This meeting assembly has already finished${endsAt ? ` at ${formatClockTime(endsAt)}` : ''}. No QR codes or passcodes will be issued.`;
+
+/** Local end of a meeting assembly. Other activities keep issuing codes for time-out. */
+const assemblyEnd = (kind?: string, eventDate?: string | null, endsAt?: string | null) => {
+  if (kind !== 'meeting_assembly' || !eventDate || !endsAt) return null;
+  const end = new Date(`${eventDate}T${endsAt.slice(0, 5)}:00`);
+  return Number.isNaN(end.getTime()) ? null : end;
+};
+
+export function ActivityQrCard({
+  eventId,
+  kind,
+  eventDate,
+  endsAt,
+}: {
+  eventId: number;
+  kind?: string;
+  eventDate?: string | null;
+  endsAt?: string | null;
+}) {
   const [session, setSession] = useState<QrSession | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [passcode, setPasscode] = useState('');
@@ -29,6 +49,10 @@ export function ActivityQrCard({ eventId }: { eventId: number }) {
   const [passcodeExpires, setPasscodeExpires] = useState('');
   const [error, setError] = useState('');
   const [forbiddenNotice, setForbiddenNotice] = useState('');
+  const [finishedNotice, setFinishedNotice] = useState(() => {
+    const end = assemblyEnd(kind, eventDate, endsAt);
+    return end && Date.now() >= end.getTime() ? finishedCopy(endsAt) : '';
+  });
   const [expanded, setExpanded] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const expandedRef = useRef<HTMLCanvasElement | null>(null);
@@ -36,20 +60,48 @@ export function ActivityQrCard({ eventId }: { eventId: number }) {
   useEffect(() => {
     let cancelled = false;
     let refreshTimer: ReturnType<typeof setTimeout>;
+    let closeTimer: ReturnType<typeof setTimeout>;
+    const end = assemblyEnd(kind, eventDate, endsAt);
+    const markFinished = () => {
+      setFinishedNotice(finishedCopy(endsAt));
+      setSession(null);
+      setPasscode('');
+      setError('');
+      setForbiddenNotice('');
+    };
+
+    if (end && Date.now() >= end.getTime()) {
+      markFinished();
+      return undefined;
+    }
+
     setForbiddenNotice('');
+    setFinishedNotice('');
     setError('');
     setSession(null);
     setPasscode('');
 
+    const finishedMessage = (err: unknown) => {
+      if (!axios.isAxiosError(err) || !err.response?.data?.event_finished) return '';
+      return err.response.data.message || 'This meeting assembly has already finished. No QR codes or passcodes will be issued.';
+    };
+
     const loadPasscode = async () => {
       try {
         const res = await axios.get('/api/attendance/activity-passcode', { params: { event_id: eventId } });
-        if (cancelled) return;
+        if (cancelled || (end && Date.now() >= end.getTime())) return;
         setPasscode(res.data.token_code || '');
         setPasscodeExpires(res.data.expires_at || '');
         setPasscodeSeconds(Number(res.data.seconds_remaining) || 0);
       } catch (err) {
         if (cancelled) return;
+        const finished = finishedMessage(err);
+        if (finished) {
+          setFinishedNotice(finished);
+          setPasscode('');
+          setError('');
+          return;
+        }
         const status = axios.isAxiosError(err) ? err.response?.status : undefined;
         const message = axios.isAxiosError(err) ? err.response?.data?.message : '';
         if (status === 403) {
@@ -64,15 +116,23 @@ export function ActivityQrCard({ eventId }: { eventId: number }) {
       void loadPasscode();
       try {
         const res = await axios.get('/api/attendance/activity-qr', { params: { event_id: eventId } });
-        if (cancelled) return;
+        if (cancelled || (end && Date.now() >= end.getTime())) return;
         setSession(res.data);
         setSeconds(Number(res.data.seconds_remaining) || 0);
         setError('');
         setForbiddenNotice('');
+        setFinishedNotice('');
         const waitMs = Math.max(1000, (Number(res.data.seconds_remaining) || 3) * 1000 - 400);
         refreshTimer = setTimeout(load, waitMs);
       } catch (err) {
         if (cancelled) return;
+        const finished = finishedMessage(err);
+        if (finished) {
+          setFinishedNotice(finished);
+          setSession(null);
+          setError('');
+          return;
+        }
         const status = axios.isAxiosError(err) ? err.response?.status : undefined;
         const message = axios.isAxiosError(err) ? err.response?.data?.message : '';
         if (status === 403) {
@@ -84,12 +144,21 @@ export function ActivityQrCard({ eventId }: { eventId: number }) {
       }
     };
 
+    if (end) {
+      closeTimer = setTimeout(() => {
+        cancelled = true;
+        clearTimeout(refreshTimer);
+        markFinished();
+      }, Math.max(0, end.getTime() - Date.now()));
+    }
+
     void load();
     return () => {
       cancelled = true;
       clearTimeout(refreshTimer);
+      clearTimeout(closeTimer);
     };
-  }, [eventId]);
+  }, [eventId, kind, eventDate, endsAt]);
 
   useEffect(() => {
     if (!session) return undefined;
@@ -122,6 +191,20 @@ export function ActivityQrCard({ eventId }: { eventId: number }) {
     }
     return undefined;
   }, [session?.payload, expanded]);
+
+  if (finishedNotice) {
+    return (
+      <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-xs font-bold text-slate-800">
+        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+        <div>
+          <p>{finishedNotice}</p>
+          <p className="mt-1 font-medium text-slate-500">
+            Students can no longer clock in or time out with a code for this assembly.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (forbiddenNotice) {
     return (

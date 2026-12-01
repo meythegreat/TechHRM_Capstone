@@ -1047,7 +1047,7 @@ const AttendanceMonitor = ({ userRole }: AttendanceMonitorProps) => {
                             </form>
                             <p className="mt-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1">
                                 <AlertCircle className="w-3 h-3" /> 
-                                {manualEditingId ? 'Updating replaces previous times and resets status to pending.' : 'Save adds this shift even when the student has no DTR for the date. Each shift is its own row.'}
+                                {manualEditingId ? 'Updating replaces the previous times and keeps the entry accepted.' : 'Save adds this shift and accepts it, even when the student has no DTR for the date. Each shift is its own row.'}
                             </p>
                         </div>
                     )}

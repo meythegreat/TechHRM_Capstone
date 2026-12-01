@@ -12,6 +12,9 @@ import '../notifications/notification_center.dart';
 import '../shared/account_screens.dart';
 import '../staff/staff_admin.dart';
 import '../staff/staff_operations.dart';
+import '../parity/attendance_parity.dart';
+import '../parity/bulletin_screens.dart';
+import '../parity/evaluation_screen.dart';
 import '../student/student_portal.dart';
 import '../sync/student_extras.dart';
 
@@ -28,12 +31,14 @@ List<Destination> destinationsFor(
   bool canCheckActivities = false,
   bool yearLeader = false,
   bool janitorialLeader = false,
+  bool janitorialImmediate = false,
 }) {
   if (role == 'Student') {
     return [
       const Destination('Dashboard', Icons.dashboard_outlined, StudentOverviewScreen()),
       const Destination('Attendance / DTR', Icons.access_time, StudentAttendanceScreen()),
       if (janitorialLeader) const Destination('Janitorial code', Icons.vpn_key_outlined, JanitorialCodeScreen()),
+      if (janitorialImmediate) const Destination('Janitorial approval', Icons.verified_outlined, JanitorialFinalScreen()),
       if (yearLeader) const Destination('Year Activities', Icons.groups_outlined, YearActivitiesScreen()),
       if (canCheckActivities)
         const Destination('Campus Activities', Icons.qr_code_2, AttendanceHubScreen()),
@@ -51,6 +56,7 @@ List<Destination> destinationsFor(
   final admin = role == 'WSPO Staff' || role == 'Super Admin';
   return [
     const Destination('Dashboard', Icons.dashboard_outlined, StaffDashboardScreen()),
+    if (role == 'Super Admin') const Destination('Bulletins', Icons.campaign_outlined, BulletinManagementScreen()),
     if (mustClockAsStudent)
       const Destination('My Attendance / DTR', Icons.access_time, StudentAttendanceScreen()),
     if (!mustClockAsStudent) const Destination('Timesheets', Icons.fact_check_outlined, TimesheetsScreen()),
@@ -59,6 +65,8 @@ List<Destination> destinationsFor(
     if (admin && !mustClockAsStudent) const Destination('Applications', Icons.how_to_reg_outlined, ApplicationsScreen()),
     const Destination('Attendance Hub', Icons.qr_code_2, AttendanceHubScreen()),
     if (!mustClockAsStudent) const Destination('Compliance', Icons.gavel_outlined, ComplianceScreen()),
+    if (!mustClockAsStudent && role != 'Immediate Supervisor')
+      const Destination('Evaluation', Icons.fact_check_outlined, EvaluationScreen()),
     if (admin && !mustClockAsStudent) ...[
       const Destination('Audit Trail', Icons.history, AuditLogsScreen()),
       const Destination('User Management', Icons.group_outlined, UsersScreen()),
@@ -88,6 +96,7 @@ class _HomeShellState extends State<HomeShell> {
   bool _flagsLoaded = false;
   bool _yearLeader = false;
   bool _janitorialLeader = false;
+  bool _janitorialImmediate = false;
 
   @override
   void didChangeDependencies() {
@@ -108,15 +117,24 @@ class _HomeShellState extends State<HomeShell> {
 
   Future<void> _loadStudentFlags() async {
     final auth = context.read<AuthProvider>();
+    var yearLeader = false;
+    var janitorialLeader = false;
+    var janitorialImmediate = false;
     try {
       final year = asMap(await auth.api.get('/attendance/my-year-activities'));
-      final groups = asMaps(asMap(await auth.api.get('/attendance/janitorial-groups'))['groups']);
-      if (!mounted) return;
-      setState(() {
-        _yearLeader = year['leader'] == true;
-        _janitorialLeader = groups.any((group) => numOf(asMap(group['supervisor'])['id']).toInt() == auth.userId);
-      });
+      yearLeader = year['leader'] == true;
     } catch (_) {}
+    try {
+      final groups = asMaps(asMap(await auth.api.get('/attendance/janitorial-groups'))['groups']);
+      janitorialLeader = groups.any((group) => numOf(asMap(group['supervisor'])['id']).toInt() == auth.userId);
+      janitorialImmediate = groups.any((group) => numOf(asMap(group['immediate_supervisor'])['id']).toInt() == auth.userId);
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _yearLeader = yearLeader;
+      _janitorialLeader = janitorialLeader;
+      _janitorialImmediate = janitorialImmediate;
+    });
   }
 
   @override
@@ -153,6 +171,10 @@ class _HomeShellState extends State<HomeShell> {
       label = role == 'Student' ? 'Disciplinary Records' : 'Compliance';
     } else if (title.contains('Message')) {
       label = 'Messages';
+    } else if (title.contains('Evaluation')) {
+      label = 'Evaluation';
+    } else if (title.contains('Bulletin') || title.contains('Announcement')) {
+      label = role == 'Super Admin' ? 'Bulletins' : 'Dashboard';
     } else if (title.contains('Hour') || title.contains('Extra')) {
       label = role == 'Student' ? 'Hours Rendered' : 'Timesheets';
     }
@@ -164,6 +186,7 @@ class _HomeShellState extends State<HomeShell> {
       canCheckActivities: auth.canCheckActivityAttendance,
       yearLeader: _yearLeader,
       janitorialLeader: _janitorialLeader,
+      janitorialImmediate: _janitorialImmediate,
     ).indexWhere((destination) => destination.label == label);
     if (next >= 0) setState(() => _index = next);
   }
@@ -180,6 +203,7 @@ class _HomeShellState extends State<HomeShell> {
       canCheckActivities: auth.canCheckActivityAttendance,
       yearLeader: _yearLeader,
       janitorialLeader: _janitorialLeader,
+      janitorialImmediate: _janitorialImmediate,
     );
     final index = _index >= items.length ? 0 : _index;
     final current = items[index];
@@ -294,6 +318,14 @@ class _HomeShellState extends State<HomeShell> {
                     onDelete: () => notes.dismiss(notes.live!.id),
                   ),
                 ),
+              Positioned(
+                left: 12,
+                bottom: 12,
+                child: SizedBox(
+                  width: MediaQuery.sizeOf(context).width > 344 ? 320 : MediaQuery.sizeOf(context).width - 24,
+                  child: const BulletinPopup(),
+                ),
+              ),
               if (notes.open)
                 Positioned(
                   top: 8,

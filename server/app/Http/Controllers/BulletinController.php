@@ -9,6 +9,7 @@ use App\Models\Notification;
 use App\Models\Office;
 use App\Models\User;
 use App\Models\UserProfile;
+use App\Services\AccountEventMailer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -189,12 +190,7 @@ class BulletinController extends Controller
                 ], $chunk));
             }
 
-            $title = match ($bulletin->priority) {
-                'urgent' => 'Urgent announcement: '.$bulletin->title,
-                'special' => 'Special announcement: '.$bulletin->title,
-                default => 'Announcement: '.$bulletin->title,
-            };
-            $message = $bulletin->message."\n\nOpen until ".$bulletin->expires_at->timezone(config('app.timezone'))->format('M j, Y g:i A').'.';
+            [$title, $message] = $this->announcementCopy($bulletin);
 
             foreach ($recipientIds as $userId) {
                 Notification::create([
@@ -208,6 +204,8 @@ class BulletinController extends Controller
 
             return $bulletin;
         });
+
+        $this->emailRecipients($bulletin, $recipientIds);
 
         return response()->json($this->adminPayload($bulletin->load('author:id,name')), 201);
     }
@@ -300,6 +298,46 @@ class BulletinController extends Controller
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->all();
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     */
+    private function announcementCopy(Bulletin $bulletin): array
+    {
+        $title = match ($bulletin->priority) {
+            'urgent' => 'Urgent announcement: '.$bulletin->title,
+            'special' => 'Special announcement: '.$bulletin->title,
+            default => 'Announcement: '.$bulletin->title,
+        };
+        $openUntil = $bulletin->expires_at->timezone(config('app.timezone'))->format('M j, Y g:i A');
+
+        return [$title, $bulletin->message."\n\nOpen until {$openUntil}."];
+    }
+
+    /**
+     * @param  array<int, int>  $recipientIds
+     */
+    private function emailRecipients(Bulletin $bulletin, array $recipientIds): void
+    {
+        [$title] = $this->announcementCopy($bulletin);
+        $openUntil = $bulletin->expires_at->timezone(config('app.timezone'))->format('M j, Y g:i A');
+        $mailer = app(AccountEventMailer::class);
+
+        User::query()
+            ->whereIn('id', $recipientIds)
+            ->orderBy('id')
+            ->get(['id', 'name', 'username', 'email'])
+            ->each(fn (User $user) => $mailer->duty(
+                $user,
+                $title,
+                $title,
+                $bulletin->message,
+                [
+                    ['label' => 'Open until', 'value' => $openUntil],
+                ],
+                'This announcement is also on your WoSPIS dashboard until it expires.',
+            ));
     }
 
     private function recipientPayload(Bulletin $bulletin, int $userId): array

@@ -452,7 +452,7 @@ class AttendanceController extends Controller
             $validated['time_in'],
             $validated['time_out'],
             $note,
-            'pending',
+            'accepted',
         );
         if (!$created['ok']) {
             return response()->json(array_filter([
@@ -467,11 +467,11 @@ class AttendanceController extends Controller
         \App\Models\Notification::create([
             'user_id' => $student->id,
             'title' => 'DTR Times Entered',
-            'message' => 'Your supervisor entered a time in and time out for ' . $timeIn->format('M d, Y') . '.',
+            'message' => 'Your supervisor entered a time in and time out for ' . $timeIn->format('M d, Y') . '. The hours are accepted.',
         ]);
 
         return response()->json([
-            'message' => 'Time in and time out saved on the DTR.',
+            'message' => 'Time in and time out saved and accepted on the DTR.',
             'record' => $attendance,
             'hour_limits' => $created['hour_limits'],
         ], 201);
@@ -531,7 +531,7 @@ class AttendanceController extends Controller
             'schedule_id' => $shift?->id,
             'rendered_hours' => $fit['allowed'],
             'computed_hours' => $fit['allowed'],
-            'status' => 'pending',
+            'status' => 'accepted',
             'is_anomaly' => $fit['allowed'] > 8,
             'anomaly_reason' => $fit['allowed'] > 8 ? 'Extended continuous shifts (Exceeded 8 hours).' : null,
         ];
@@ -546,11 +546,11 @@ class AttendanceController extends Controller
         \App\Models\Notification::create([
             'user_id' => $attendance->user_id,
             'title' => 'DTR Times Updated',
-            'message' => 'Your supervisor updated your time in and time out for ' . $timeIn->format('M d, Y') . '.',
+            'message' => 'Your supervisor updated your time in and time out for ' . $timeIn->format('M d, Y') . '. The hours are accepted.',
         ]);
 
         return response()->json([
-            'message' => 'Time in and time out updated. The entry is pending acceptance again.',
+            'message' => 'Time in and time out updated and accepted.',
             'record' => $attendance->fresh(),
             'hour_limits' => HourLimits::status((int) $attendance->user_id, $timeIn),
         ]);

@@ -314,7 +314,7 @@ export default function BulletinManagement() {
             setExpiresAt(defaultExpiry());
             setToastType('success');
             setToast(
-                'Bulletin sent. Recipients will see it on the dashboard, in notifications, and as a lower-left popup when it is urgent or special.'
+                'Bulletin sent. Recipients will see it on the dashboard and in notifications, and anyone with an email on file will get a copy. Urgent and special bulletins also appear as a lower-left popup.'
             );
             await loadSent();
         } catch (error) {
@@ -408,7 +408,7 @@ export default function BulletinManagement() {
                             Bulletins
                         </h1>
                         <p className="mt-2 text-sm font-medium leading-relaxed text-slate-300">
-                            Send an announcement to everyone, a year level, an office, or specific students. It stays on their dashboard and in notifications until expiry. Urgent and special bulletins also appear at the lower left until dismissed.
+                            Send an announcement to everyone, a year level, an office, or specific students. It stays on their dashboard and in notifications until expiry, and a copy is emailed to each recipient with an address on file. Urgent and special bulletins also appear at the lower left until dismissed.
                         </p>
                     </div>
 
@@ -550,8 +550,8 @@ export default function BulletinManagement() {
 
                             <p className="mt-3 text-[11px] font-medium text-slate-400">
                                 {priority === 'normal'
-                                    ? 'Appears on the dashboard and notification bell.'
-                                    : 'Also pinned at the lower-left corner until dismissed.'}
+                                    ? 'Appears on the dashboard, in the notification bell, and by email.'
+                                    : 'Pinned at the lower-left corner until dismissed. A copy is also emailed.'}
                             </p>
                         </div>
                     </div>

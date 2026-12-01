@@ -394,7 +394,14 @@ export function YearLeaderActivities() {
                       className="overflow-hidden border-t border-slate-100 bg-slate-50/40"
                     >
                       <div className="space-y-5 px-6 py-5">
-                        {item.uses_attendance && <ActivityQrCard eventId={item.id} />}
+                        {item.uses_attendance && (
+                          <ActivityQrCard
+                            eventId={item.id}
+                            kind={item.kind}
+                            eventDate={item.event_date}
+                            endsAt={item.ends_at}
+                          />
+                        )}
 
                         {item.uses_attendance && (
                           <HelpDisclosure

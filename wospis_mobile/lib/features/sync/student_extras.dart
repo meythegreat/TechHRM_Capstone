@@ -169,13 +169,11 @@ class YearActivitiesScreen extends StatelessWidget {
             const SectionTitle('Year activities'),
             Text(roleSummary),
             if (events.isEmpty) const EmptyNote('No scheduled activities right now.'),
-            for (final event in events)
+            for (final event in events) ...[
               RecordCard(
                 title: textOf(event['title']),
                 subtitle: '${textOf(event['kind_label'])} · ${textOf(event['event_date'])} · ${numOf(event['hours']).toStringAsFixed(2)} hrs',
                 children: [
-                  if (event['uses_attendance'] == true)
-                    _ActivityCode(eventId: numOf(event['id']).toInt()),
                   for (final entry in asMaps(event['entries']))
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -196,6 +194,9 @@ class YearActivitiesScreen extends StatelessWidget {
                     ]),
                 ],
               ),
+              if (event['uses_attendance'] == true)
+                _ActivityCode(eventId: numOf(event['id']).toInt()),
+            ],
           ],
         );
       },

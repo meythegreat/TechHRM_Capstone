@@ -156,6 +156,9 @@ class AdvancedAttendanceController extends Controller
         if (!$event->officialStart()) {
             return response()->json(['message' => 'Set the official time in before showing a QR code.'], 422);
         }
+        if ($closed = $this->finishedAssemblyCodeResponse($event)) {
+            return $closed;
+        }
 
         $issued = $this->issueActivityToken($issuer, $event, 'qr');
         $token = $issued['token'];
@@ -199,6 +202,9 @@ class AdvancedAttendanceController extends Controller
         }
         if (!$event->officialStart()) {
             return response()->json(['message' => 'Set the official time in before showing a passcode.'], 422);
+        }
+        if ($closed = $this->finishedAssemblyCodeResponse($event)) {
+            return $closed;
         }
 
         $issued = $this->issueActivityToken($issuer, $event, 'passcode');
@@ -1183,6 +1189,21 @@ class AdvancedAttendanceController extends Controller
             ->where('group_id', $groupId)
             ->where('user_id', $userId)
             ->exists();
+    }
+
+    private function finishedAssemblyCodeResponse(RenderedHourEvent $event)
+    {
+        if (!$event->assemblyCodesClosed()) {
+            return null;
+        }
+
+        $end = $event->officialEnd();
+        $ended = $end ? ' at '.$end->format('g:i A') : '';
+
+        return response()->json([
+            'message' => 'This meeting assembly has already finished'.$ended.'. No QR codes or passcodes will be issued.',
+            'event_finished' => true,
+        ], 422);
     }
 
     private function canIssueActivityCode(\App\Models\User $issuer, RenderedHourEvent $event): bool

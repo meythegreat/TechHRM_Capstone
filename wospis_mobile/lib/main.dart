@@ -14,6 +14,7 @@ void main() {
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeController()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => RealtimeBus()),
       ],
       child: const WoSPISApp(),
     ),
@@ -32,10 +33,7 @@ class WoSPISApp extends StatelessWidget {
       theme: techTheme(),
       darkTheme: techDarkTheme(),
       themeMode: theme.isDark ? ThemeMode.dark : ThemeMode.light,
-      home: ChangeNotifierProvider(
-        create: (_) => RealtimeBus(),
-        child: const AuthGate(),
-      ),
+      home: const AuthGate(),
     );
   }
 }

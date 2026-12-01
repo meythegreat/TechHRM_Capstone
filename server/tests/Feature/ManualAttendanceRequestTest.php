@@ -162,6 +162,35 @@ class ManualAttendanceRequestTest extends TestCase
         $this->assertNotNull($second->json('request.id'));
     }
 
+    public function test_supervisor_manual_dtr_is_accepted_when_saved(): void
+    {
+        $student = $this->makeUser('Student', 'Library', 'Dina Cruz');
+        $supervisor = $this->makeUser('Supervisor', 'Library', 'Library Supervisor');
+
+        Sanctum::actingAs($supervisor);
+        $created = $this->postJson('/api/attendance/manual', [
+            'user_id' => $student->id,
+            'date' => '2026-11-13',
+            'time_in' => '08:00',
+            'time_out' => '12:00',
+            'task_description' => 'Entered from the office log.',
+        ])->assertCreated()
+            ->assertJsonPath('record.status', 'accepted');
+
+        $attendanceId = $created->json('record.id');
+        $this->assertSame('accepted', Attendance::query()->find($attendanceId)->status);
+        $this->assertGreaterThan(0, (float) Attendance::query()->find($attendanceId)->rendered_hours);
+
+        $this->patchJson('/api/attendance/'.$attendanceId.'/times', [
+            'date' => '2026-11-13',
+            'time_in' => '09:00',
+            'time_out' => '12:00',
+        ])->assertOk()
+            ->assertJsonPath('record.status', 'accepted');
+
+        $this->assertSame('accepted', Attendance::query()->find($attendanceId)->status);
+    }
+
     public function test_student_can_cancel_pending_and_supervisor_can_reject(): void
     {
         $student = $this->makeUser('Student', 'Library', 'Ben Santos');

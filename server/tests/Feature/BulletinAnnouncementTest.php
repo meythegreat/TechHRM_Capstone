@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Mail\AccountEventMail;
 use App\Models\Notification;
 use App\Models\User;
 use App\Models\UserProfile;
 use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -169,6 +171,32 @@ class BulletinAnnouncementTest extends TestCase
 
         Sanctum::actingAs($admin);
         $this->postJson("/api/bulletins/{$id}/dismiss")->assertNotFound();
+    }
+
+    public function test_recipients_with_an_email_receive_the_announcement(): void
+    {
+        Mail::fake();
+        config(['services.resend.key' => 're_test_key']);
+
+        $admin = $this->makeUser('Super Admin');
+        $student = $this->makeStudent('Ana Cruz', 'Library', 2);
+        $student->email = 'ana.cruz@filamer.edu.ph';
+        $student->save();
+        $noEmail = $this->makeStudent('No Email', 'Library', 2);
+
+        Sanctum::actingAs($admin);
+        $this->postJson('/api/admin/bulletins', $this->payload([
+            'title' => 'Library hours',
+            'message' => 'The library closes early on Friday.',
+            'priority' => 'urgent',
+            'audience' => 'students',
+            'user_ids' => [$student->id, $noEmail->id],
+        ]))->assertCreated()->assertJsonPath('delivered_count', 2);
+
+        Mail::assertSent(AccountEventMail::class, fn (AccountEventMail $mail) => $mail->hasTo('ana.cruz@filamer.edu.ph')
+            && $mail->subjectLine === 'Urgent announcement: Library hours'
+            && $mail->paragraphs[0] === 'The library closes early on Friday.');
+        Mail::assertSentCount(1);
     }
 
     public function test_expiry_must_be_in_the_future(): void

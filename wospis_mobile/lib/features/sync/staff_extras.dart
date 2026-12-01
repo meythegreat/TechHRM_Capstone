@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/json_util.dart';
 import '../../core/widgets/common.dart';
 import '../auth/auth_provider.dart';
+import '../parity/schedule_parity.dart';
 import 'media_tools.dart';
 
 class ActivityToolsScreen extends StatelessWidget {
@@ -928,6 +929,7 @@ class _OrganizationCalendarState extends State<OrganizationCalendar> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const GoogleCalendarCard(scope: 'assigned'),
         const SectionTitle('Organization calendar'),
         if (_loading) const LinearProgressIndicator(),
         Text(semester.isEmpty ? 'No semester is set.' : '${textOf(semester['label'])} · ${textOf(semester['starts_on'])} to ${textOf(semester['ends_on'])}'),
