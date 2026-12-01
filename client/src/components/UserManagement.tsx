@@ -71,6 +71,7 @@ interface UserRecord {
     assignment_area?: string | null;
     assignment_label?: string | null;
     special_hours_request?: boolean;
+    exceed_hour_limits?: boolean;
     supervised_departments?: string[];
     secretary_departments?: string[];
     supervisor_absent_on?: string | null;
@@ -171,6 +172,7 @@ const UserManagement = () => {
     officer_position: "",
     assignment_area: "",
     special_hours_request: false,
+    exceed_hour_limits: false,
     supervised_departments: [] as string[],
     secretary_departments: [] as string[],
     duty_type: "Clerical",
@@ -525,6 +527,7 @@ const UserManagement = () => {
           payload.year_level = formData.year_level;
           payload.assignment_area = formData.assignment_area;
           payload.special_hours_request = formData.special_hours_request;
+          payload.exceed_hour_limits = formData.exceed_hour_limits;
         }
 
         await axios.put(`/api/users/${editingUserId}`, payload);
@@ -573,6 +576,7 @@ const UserManagement = () => {
           payload.year_level = formData.year_level;
           payload.assignment_area = formData.assignment_area;
           payload.special_hours_request = formData.special_hours_request;
+          payload.exceed_hour_limits = formData.exceed_hour_limits;
         }
 
         await axios.post("/api/users", payload);
@@ -652,6 +656,7 @@ const UserManagement = () => {
       officer_position: user.profile?.officer_position || "",
       assignment_area: user.profile?.assignment_area || "",
       special_hours_request: Boolean(user.profile?.special_hours_request),
+      exceed_hour_limits: Boolean(user.profile?.exceed_hour_limits),
       supervised_departments:
         user.profile?.supervised_departments ||
         (user.role === "Supervisor" && user.profile?.assigned_office
@@ -690,6 +695,7 @@ const UserManagement = () => {
       officer_position: "",
       assignment_area: "",
       special_hours_request: false,
+    exceed_hour_limits: false,
       supervised_departments: [],
       secretary_departments: [],
       duty_type: "Clerical",
@@ -797,6 +803,11 @@ const UserManagement = () => {
               <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-violet-50 px-2 py-0.5 text-[11px] font-bold text-violet-700">
                 <Sparkles className="h-3 w-3" />
                 Special request · 100 hrs
+              </p>
+            )}
+            {user.profile?.exceed_hour_limits && (
+              <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                Hours past 25/week and 100/month
               </p>
             )}
             <p className="mt-1 text-xs font-bold text-indigo-700">
@@ -1691,6 +1702,30 @@ const UserManagement = () => {
                               </span>
                               <span className="mt-0.5 block text-[11px] font-medium text-violet-800">
                                 Extends the standard 80-hour term requirement to 100 hours.
+                              </span>
+                            </span>
+                          </label>
+                        </div>
+
+                        <div className="sm:col-span-2">
+                          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3">
+                            <input
+                              type="checkbox"
+                              checked={formData.exceed_hour_limits}
+                              onChange={(event) =>
+                                setFormData((current) => ({
+                                  ...current,
+                                  exceed_hour_limits: event.target.checked,
+                                }))
+                              }
+                              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-amber-700 focus:ring-amber-600"
+                            />
+                            <span>
+                              <span className="block text-xs font-extrabold text-amber-950">
+                                Allow hours past 25 per week and 100 per month
+                              </span>
+                              <span className="mt-0.5 block text-[11px] font-medium text-amber-800">
+                                Clock-in, manual DTR, and activity hours are recorded in full for this student. Other students stay at 20 hours a week, 25 with Extra Hours, and 100 a month.
                               </span>
                             </span>
                           </label>

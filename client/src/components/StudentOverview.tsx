@@ -900,9 +900,11 @@ const StudentOverview = () => {
                                                       : 'bg-slate-100 text-slate-600'
                                             }`}
                                         >
-                                            {monthlyPct >= 100
-                                                ? 'Maxed'
-                                                : `Cap ${limits.monthly_cap}h`}
+                                            {limits.exceed_hour_limits
+                                                ? 'Exceed allowed'
+                                                : monthlyPct >= 100
+                                                  ? 'Maxed'
+                                                  : `Cap ${limits.monthly_cap}h`}
                                         </span>
                                     </div>
                                     <div className="mt-2.5 flex items-baseline justify-between text-xs">
@@ -967,9 +969,9 @@ const StudentOverview = () => {
                                 )}
 
                             <p className="text-[11px] font-medium leading-relaxed text-slate-400">
-                                Standard limit: {limits.weekly_standard} hrs/week (up to{' '}
-                                {limits.weekly_extended} hrs with Extra Hours approval) ·{' '}
-                                {limits.monthly_cap} hrs/month max.
+                                {limits.exceed_hour_limits
+                                    ? 'This account may record hours past 25 per week and 100 per month.'
+                                    : `Standard limit: ${limits.weekly_standard} hrs/week (up to ${limits.weekly_extended} hrs with Extra Hours approval) · ${limits.monthly_cap} hrs/month max.`}
                             </p>
                         </div>
                     )}

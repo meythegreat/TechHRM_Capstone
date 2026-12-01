@@ -8,6 +8,7 @@ use App\Models\ManualAttendanceRequest;
 use App\Models\Notification;
 use App\Models\User;
 use App\Models\UserProfile;
+use App\Support\HourLimits;
 use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -162,6 +163,33 @@ class ManualAttendanceRequestTest extends TestCase
         $this->assertNotNull($second->json('request.id'));
     }
 
+    public function test_marked_student_can_record_hours_past_weekly_and_monthly_caps(): void
+    {
+        $student = $this->makeUser('Student', 'Library', 'Ella Ramos');
+        $at = Carbon::parse('2026-11-13 08:00:00');
+        Attendance::create([
+            'user_id' => $student->id,
+            'time_in' => '2026-11-10 08:00:00',
+            'time_out' => '2026-11-10 18:00:00',
+            'rendered_hours' => 20,
+            'computed_hours' => 20,
+            'status' => 'accepted',
+        ]);
+
+        $capped = HourLimits::fitHours((int) $student->id, 8, $at);
+        $this->assertTrue($capped['capped']);
+        $this->assertEquals(0.0, $capped['allowed']);
+        $this->assertNotNull(HourLimits::denialForStart((int) $student->id, $at));
+
+        $student->profile->update(['exceed_hour_limits' => true]);
+
+        $open = HourLimits::fitHours((int) $student->id, 8, $at);
+        $this->assertFalse($open['capped']);
+        $this->assertEquals(8.0, $open['allowed']);
+        $this->assertNull(HourLimits::denialForStart((int) $student->id, $at));
+        $this->assertTrue(HourLimits::status((int) $student->id, $at)['exceed_hour_limits']);
+    }
+
     public function test_supervisor_manual_dtr_is_accepted_when_saved(): void
     {
         $student = $this->makeUser('Student', 'Library', 'Dina Cruz');
@@ -285,6 +313,7 @@ class ManualAttendanceRequestTest extends TestCase
             $table->string('duty_type')->nullable();
             $table->string('student_id_number')->nullable();
             $table->string('year_level')->nullable();
+            $table->boolean('exceed_hour_limits')->default(false);
             $table->timestamps();
         });
 

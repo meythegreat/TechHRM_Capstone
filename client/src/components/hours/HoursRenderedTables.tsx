@@ -18,6 +18,7 @@ export interface HourStudentRow {
   assignment_area?: string | null;
   assignment_label?: string | null;
   special_hours_request?: boolean;
+  exceed_hour_limits?: boolean;
   office_abbreviation?: string | null;
   year_level?: number | null;
   dtr_hours: number;
@@ -418,6 +419,7 @@ export function HoursSummarySheet({ report, rate, filterNote }: { report: HoursR
                     <td className={cell}>
                       {student.name}
                       {student.special_hours_request ? ' · Special request 100 hrs' : ''}
+                      {student.exceed_hour_limits ? ' · Hours past 25/week and 100/month' : ''}
                     </td>
                     <td className={cell}>{assignmentArea(student)}</td>
                     <td className={cell} title={student.course || undefined}>{courseYear(student)}</td>

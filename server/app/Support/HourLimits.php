@@ -6,8 +6,10 @@ use App\Models\Attendance;
 use App\Models\CampusSetting;
 use App\Models\ExtraHoursRequest;
 use App\Models\HourLimitApproval;
+use App\Models\UserProfile;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Schema;
 
 class HourLimits
 {
@@ -100,6 +102,18 @@ class HourLimits
         return (float) CampusSetting::current()->monthly_max_hours;
     }
 
+    /**
+     * User Management can mark a student to record hours past 25 per week and 100 per month.
+     */
+    public static function allowsExceed(int $userId): bool
+    {
+        if ($userId <= 0 || ! Schema::hasColumn('user_profiles', 'exceed_hour_limits')) {
+            return false;
+        }
+
+        return (bool) UserProfile::query()->where('user_id', $userId)->value('exceed_hour_limits');
+    }
+
     public static function approvedForWeek(int $userId, ?Carbon $at = null): ?HourLimitApproval
     {
         $weekStart = self::weekStart($at)->toDateString();
@@ -141,7 +155,8 @@ class HourLimits
      *   week_end: string,
      *   month_start: string,
      *   month_end: string,
-     *   can_request_extension: bool
+     *   can_request_extension: bool,
+     *   exceed_hour_limits: bool
      * }
      */
     public static function status(int $userId, ?Carbon $at = null, ?int $excludeAttendanceId = null): array
@@ -185,11 +200,16 @@ class HourLimits
             'month_end' => $monthEnd->toDateString(),
             // Extra Hours letters are supervisor-initiated; students cannot self-request the wet-signed path.
             'can_request_extension' => false,
+            'exceed_hour_limits' => self::allowsExceed($userId),
         ];
     }
 
     public static function denialForStart(int $userId, ?Carbon $at = null): ?string
     {
+        if (self::allowsExceed($userId)) {
+            return null;
+        }
+
         $status = self::status($userId, $at);
         if ($status['remaining'] > 0) {
             return null;
@@ -222,6 +242,15 @@ class HourLimits
     public static function fitHours(int $userId, float $requested, ?Carbon $at = null, ?int $excludeAttendanceId = null): array
     {
         $requested = round(max(0, $requested), 2);
+        if (self::allowsExceed($userId)) {
+            return [
+                'allowed' => $requested,
+                'capped' => false,
+                'message' => null,
+                'denial' => null,
+            ];
+        }
+
         $status = self::status($userId, $at, $excludeAttendanceId);
         $room = $status['remaining'];
 

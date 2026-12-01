@@ -23,6 +23,7 @@ class UserProfile extends Model
         'officer_position',
         'assignment_area',
         'special_hours_request',
+        'exceed_hour_limits',
         'supervised_departments',
         'secretary_departments',
         'supervisor_absent_on',
@@ -38,6 +39,7 @@ class UserProfile extends Model
             'supervised_departments' => 'array',
             'secretary_departments' => 'array',
             'special_hours_request' => 'boolean',
+            'exceed_hour_limits' => 'boolean',
             'organization_officer' => 'boolean',
             'supervisor_absent_on' => 'date:Y-m-d',
         ];

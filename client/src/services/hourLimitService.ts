@@ -25,6 +25,7 @@ export interface HourLimitStatus {
   month_start: string;
   month_end: string;
   can_request_extension: boolean;
+  exceed_hour_limits?: boolean;
 }
 
 export interface HourLimitApprovalRow {

@@ -92,6 +92,7 @@ class AuthController extends Controller
             'acting' => $user->role === 'Department Secretary' ? $accounts->isActingDepartmentSecretary($user) : null,
             'supervisor_absent' => $user->role === 'Supervisor' ? $accounts->supervisorIsAbsentToday($user) : null,
             'special_hours_request' => (bool) $user->profile?->special_hours_request,
+            'exceed_hour_limits' => (bool) $user->profile?->exceed_hour_limits,
             'required_hours' => \App\Support\WorkRequirement::hoursFor($user),
             'profile_notice' => $profileNotice,
         ]);
@@ -231,6 +232,7 @@ class AuthController extends Controller
             'acting' => $user->role === 'Department Secretary' ? $accounts->isActingDepartmentSecretary($user) : null,
             'supervisor_absent' => $user->role === 'Supervisor' ? $accounts->supervisorIsAbsentToday($user) : null,
             'special_hours_request' => (bool) $user->profile?->special_hours_request,
+            'exceed_hour_limits' => (bool) $user->profile?->exceed_hour_limits,
             'required_hours' => \App\Support\WorkRequirement::hoursFor($user),
             'profile_notice' => $profileNotice,
         ]);

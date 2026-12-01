@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Check,
@@ -65,18 +65,21 @@ const ClassClockInRequestsPanel = ({
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [notice, setNotice] = useState('');
+  const inFlight = useRef(false);
 
   const load = useCallback(async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     try {
       const list = await classClockInRequestService.list();
       setRows(list);
     } catch (err) {
       console.error(err);
-      onToast?.('Could not load class-hours clock-in requests.', 'error');
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
-  }, [onToast]);
+  }, []);
 
   useEffect(() => {
     load();

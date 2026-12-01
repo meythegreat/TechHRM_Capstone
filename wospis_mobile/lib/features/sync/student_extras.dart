@@ -79,6 +79,8 @@ class HourLimitsPanel extends StatelessWidget {
             const SectionTitle('Weekly and monthly limits'),
             Text('This week ${numOf(row['weekly_hours']).toStringAsFixed(1)} / ${numOf(row['weekly_cap']).toStringAsFixed(0)} hrs · remaining ${numOf(row['weekly_remaining']).toStringAsFixed(1)}'),
             Text('This month ${numOf(row['monthly_hours']).toStringAsFixed(1)} / ${numOf(row['monthly_cap']).toStringAsFixed(0)} hrs · remaining ${numOf(row['monthly_remaining']).toStringAsFixed(1)}'),
+            if (row['exceed_hour_limits'] == true)
+              const Text('Hours past 25 per week and 100 per month are still recorded for this account.'),
             const SizedBox(height: 8),
             if (row['extension_pending'] == true) const Text('An extension request is waiting for approval.'),
             if (row['extension_approved'] == true || row['extra_hours_approved'] == true)

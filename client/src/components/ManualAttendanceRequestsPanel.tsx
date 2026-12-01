@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, CheckCircle2, Clock, WifiOff, X } from 'lucide-react';
 import {
   manualAttendanceRequestService,
@@ -50,18 +50,21 @@ const ManualAttendanceRequestsPanel = ({
   const [rows, setRows] = useState<ManualAttendanceRequestRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const inFlight = useRef(false);
 
   const load = useCallback(async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     try {
       const list = await manualAttendanceRequestService.list();
       setRows(list);
     } catch (err) {
       console.error(err);
-      onToast?.('Could not load offline attendance requests.', 'error');
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
-  }, [onToast]);
+  }, []);
 
   useEffect(() => {
     load();

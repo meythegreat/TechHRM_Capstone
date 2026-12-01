@@ -143,6 +143,7 @@ class UserController extends Controller
         $data['must_clock_as_student'] = $this->mustClockAsStudent($user);
         $data['required_hours'] = \App\Support\WorkRequirement::hoursFor($user);
         $data['special_hours_request'] = (bool) $user->profile?->special_hours_request;
+        $data['exceed_hour_limits'] = (bool) $user->profile?->exceed_hour_limits;
         $data['profile_notice'] = app(\App\Support\AccountProfileNotice::class)->message($user);
 
         return response()->json($data);
@@ -1568,6 +1569,10 @@ class UserController extends Controller
             ],
             default => [],
         };
+
+        if (Schema::hasColumn('user_profiles', 'exceed_hour_limits')) {
+            $attributes['exceed_hour_limits'] = $role === 'Student' && $request->boolean('exceed_hour_limits');
+        }
 
         if (Schema::hasColumn('user_profiles', 'organization_officer') && Schema::hasColumn('user_profiles', 'officer_position')) {
             $elected = $role === 'Student'

@@ -110,7 +110,7 @@ const helpTopics = <HelpTopic>[
     id: 'student-hour-limits',
     title: 'Weekly and monthly hour limits',
     summary: 'How many hours you may work each week and month.',
-    about: 'Working students may work up to 20 hours per week without special approval. With an approved Extra Hours letter, you may work up to 25 hours per week for the covered period. No student may exceed 100 hours in a calendar month. The system blocks new clock-ins and caps credited hours when these limits are reached.',
+    about: 'Working students may work up to 20 hours per week without special approval. With an approved Extra Hours letter, you may work up to 25 hours per week for the covered period. The usual monthly maximum is 100 hours. The system blocks new clock-ins and caps credited hours when these limits are reached, unless User Management has allowed that student to exceed them.',
     audience: ['Student'],
     steps: [
       'Open Dashboard to see your current week and month hour usage.',
@@ -120,7 +120,7 @@ const helpTopics = <HelpTopic>[
     ],
     tips: [
       'Extra Hours is a wet-signed permission letter (different from Extra Service, which is for specific dates or events).',
-      'Monthly 100 hours is a hard maximum and cannot be extended.',
+      'Monthly 100 hours is the usual maximum. User Management can allow a specific student to record hours past 25 per week and 100 per month.',
       'Clock-out may credit fewer hours than your shift length if you are about to exceed a limit.',
     ],
   ),
@@ -280,7 +280,7 @@ const helpTopics = <HelpTopic>[
       'Supervisors usually handle students in their own department.',
       'WSPO staff can add or edit DTR times for any working student, even when that day has no recorded time yet.',
       'Super Admin history filters stay audit-oriented; force clock-out is the documented write exception for forgotten open sessions.',
-      'Students are limited to 20 hours/week unless you approve an extension. 100 hours/month is a hard stop.',
+      'Students are limited to 20 hours/week unless you approve an extension, and to 100 hours/month. User Management can allow a student to record hours past both.',
       'Offline requests are for no-internet offices. Prefer passcode or QR when connectivity is available.',
     ],
   ),

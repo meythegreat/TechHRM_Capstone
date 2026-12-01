@@ -27,6 +27,9 @@ class RenderedHours
             if (Schema::hasColumn('user_profiles', 'special_hours_request')) {
                 $columns[] = 'special_hours_request';
             }
+            if (Schema::hasColumn('user_profiles', 'exceed_hour_limits')) {
+                $columns[] = 'exceed_hour_limits';
+            }
         }
 
         return implode(',', $columns);
@@ -121,6 +124,7 @@ class RenderedHours
                     self::abbreviationFor($officeName, $abbreviations)
                 ),
                 'special_hours_request' => (bool) $student->profile?->special_hours_request,
+                'exceed_hour_limits' => (bool) $student->profile?->exceed_hour_limits,
                 'required_hours' => WorkRequirement::hoursFor($student),
                 'office_abbreviation' => self::abbreviationFor($officeName, $abbreviations),
                 'year_level' => $year ? (int) $year : null,
