@@ -98,6 +98,12 @@
     color-scheme: light;
   }
 
+  html.dark .dtr-sheet td.dtr-time-entry {
+    color: #000;
+    border-color: #000;
+    background-color: #fff;
+  }
+
   html.dark .bg-white\/95 { background-color: rgb(20 28 46 / 0.95); }
   html.dark .bg-white\/90 { background-color: rgb(20 28 46 / 0.92); }
   html.dark .bg-white\/85 { background-color: rgb(20 28 46 / 0.9); }
@@ -490,6 +496,22 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Arrival and Departure times stay centered. Remarks keeps its own alignment. */
+.dtr-sheet td.dtr-time-entry {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #000;
+  height: 13px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 1;
+  text-align: center;
+  vertical-align: middle;
+  white-space: pre-line;
 }
 
 @media print {

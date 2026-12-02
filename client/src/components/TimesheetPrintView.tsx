@@ -108,10 +108,11 @@ const lineForShift = (timeIn: Date, timeOut?: Date | null): ShiftLine => {
     return line;
 };
 
-const joinClocks = (dates: Array<Date | undefined>) => {
-    if (dates.length <= 1) return formatClock(dates[0]);
-    return dates.map((date) => formatClock(date) || ' ').join('\n');
-};
+const joinClocks = (dates: Array<Date | undefined>) =>
+    dates
+        .map((date) => formatClock(date))
+        .filter((clock) => clock !== '')
+        .join('\n');
 
 const holidayDateKeys = (startValue: string, endValue?: string | null) => {
     const startKey = String(startValue).slice(0, 10);
@@ -341,10 +342,10 @@ const TimesheetPrintView: React.FC<TimesheetPrintViewProps> = ({
                         return (
                             <tr key={day}>
                                 <td style={{ ...td, fontWeight: 700 }}>{day}</td>
-                                <td style={{ ...td, whiteSpace: 'pre-line', height: 'auto' }}>{dayExists ? joinClocks((slots?.lines ?? []).map((line) => line.amIn)) : ''}</td>
-                                <td style={{ ...td, whiteSpace: 'pre-line', height: 'auto' }}>{dayExists ? joinClocks((slots?.lines ?? []).map((line) => line.amOut)) : ''}</td>
-                                <td style={{ ...td, whiteSpace: 'pre-line', height: 'auto' }}>{dayExists ? joinClocks((slots?.lines ?? []).map((line) => line.pmIn)) : ''}</td>
-                                <td style={{ ...td, whiteSpace: 'pre-line', height: 'auto' }}>{dayExists ? joinClocks((slots?.lines ?? []).map((line) => line.pmOut)) : ''}</td>
+                                <td className="dtr-time-entry" style={{ color: dayExists ? '#000' : '#999' }}>{dayExists ? joinClocks((slots?.lines ?? []).map((line) => line.amIn)) : ''}</td>
+                                <td className="dtr-time-entry" style={{ color: dayExists ? '#000' : '#999' }}>{dayExists ? joinClocks((slots?.lines ?? []).map((line) => line.amOut)) : ''}</td>
+                                <td className="dtr-time-entry" style={{ color: dayExists ? '#000' : '#999' }}>{dayExists ? joinClocks((slots?.lines ?? []).map((line) => line.pmIn)) : ''}</td>
+                                <td className="dtr-time-entry" style={{ color: dayExists ? '#000' : '#999' }}>{dayExists ? joinClocks((slots?.lines ?? []).map((line) => line.pmOut)) : ''}</td>
                                 <td style={{ ...td, textAlign: 'left', fontSize: '8px', height: 'auto', minHeight: '13px', whiteSpace: 'normal', overflow: 'visible', textOverflow: 'clip', lineHeight: 1.15 }}>{dayExists ? remarks.join(', ') : ''}</td>
                             </tr>
                         );
