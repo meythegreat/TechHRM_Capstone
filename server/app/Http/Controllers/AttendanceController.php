@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Attendance;
 use App\Services\AccountEventMailer;
 use App\Support\HourLimits;
 use App\Support\ManualDtrEntry;
 use App\Support\WorkSchedule;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -422,7 +424,7 @@ class AttendanceController extends Controller
         return response()->json(['message' => 'Timesheet ' . $verb . ' successfully!']);
     }
 
-    /** Supervisor records both time in and time out on a student's DTR. */
+    /** Supervisor records one or more closed shifts on a student's DTR. */
     public function storeManual(Request $request)
     {
         $supervisor = $this->departmentSupervisor($request);
@@ -430,13 +432,30 @@ class AttendanceController extends Controller
             return $supervisor;
         }
 
-        $validated = $request->validate([
-            'user_id' => 'required|integer',
-            'date' => 'required|date_format:Y-m-d',
-            'time_in' => ['required', 'regex:/^\d{2}:\d{2}$/'],
-            'time_out' => ['required', 'regex:/^\d{2}:\d{2}$/'],
-            'task_description' => 'nullable|string|max:1000',
-        ]);
+        if ($request->exists('shifts')) {
+            $validated = $request->validate([
+                'user_id' => 'required|integer',
+                'shifts' => 'required|array|min:1|max:10',
+                'shifts.*.date' => 'required|date_format:Y-m-d',
+                'shifts.*.time_in' => ['required', 'regex:/^\d{2}:\d{2}$/'],
+                'shifts.*.time_out' => ['required', 'regex:/^\d{2}:\d{2}$/'],
+                'task_description' => 'nullable|string|max:1000',
+            ]);
+            $shifts = array_values($validated['shifts']);
+        } else {
+            $validated = $request->validate([
+                'user_id' => 'required|integer',
+                'date' => 'required|date_format:Y-m-d',
+                'time_in' => ['required', 'regex:/^\d{2}:\d{2}$/'],
+                'time_out' => ['required', 'regex:/^\d{2}:\d{2}$/'],
+                'task_description' => 'nullable|string|max:1000',
+            ]);
+            $shifts = [[
+                'date' => $validated['date'],
+                'time_in' => $validated['time_in'],
+                'time_out' => $validated['time_out'],
+            ]];
+        }
 
         $studentQuery = \App\Models\User::with('profile');
         app(\App\Http\Controllers\UserController::class)->constrainSchedulableStudents($studentQuery);
@@ -446,35 +465,168 @@ class AttendanceController extends Controller
         }
 
         $note = trim((string) ($validated['task_description'] ?? ''));
-        $created = ManualDtrEntry::createClosedShift(
-            $student,
-            $validated['date'],
-            $validated['time_in'],
-            $validated['time_out'],
-            $note,
-            'accepted',
-        );
-        if (!$created['ok']) {
-            return response()->json(array_filter([
-                'message' => $created['message'],
-                'hour_limits' => $created['hour_limits'] ?? null,
-            ]), $created['status']);
+        $multiple = count($shifts) > 1;
+        $windows = [];
+        foreach ($shifts as $index => $shift) {
+            [$timeIn, $timeOut, $error] = ManualDtrEntry::resolveTimes(
+                $shift['date'],
+                $shift['time_in'],
+                $shift['time_out']
+            );
+            if ($error) {
+                return response()->json([
+                    'message' => $multiple ? 'Shift '.($index + 1).': '.$error : $error,
+                ], 422);
+            }
+
+            foreach ($windows as $priorIndex => $window) {
+                if ($timeIn->lt($window[1]) && $timeOut->gt($window[0])) {
+                    return response()->json([
+                        'message' => 'Shift '.($index + 1).' overlaps shift '.($priorIndex + 1).'.',
+                    ], 422);
+                }
+            }
+
+            $windows[] = [$timeIn, $timeOut];
         }
 
-        $attendance = $created['attendance'];
-        $timeIn = \Carbon\Carbon::parse($attendance->time_in);
+        $createdRows = DB::transaction(function () use ($student, $shifts, $note, $multiple) {
+            $rows = [];
+            foreach ($shifts as $index => $shift) {
+                $created = ManualDtrEntry::createClosedShift(
+                    $student,
+                    $shift['date'],
+                    $shift['time_in'],
+                    $shift['time_out'],
+                    $note,
+                    'accepted',
+                );
+                if (!$created['ok']) {
+                    $message = $created['message'];
+                    if ($multiple) {
+                        $message = 'Shift '.($index + 1).': '.$message;
+                    }
+                    throw new HttpResponseException(response()->json(array_filter([
+                        'message' => $message,
+                        'hour_limits' => $created['hour_limits'] ?? null,
+                    ]), $created['status']));
+                }
+                $rows[] = $created;
+            }
+
+            return $rows;
+        });
+
+        $records = array_map(fn (array $row) => $row['attendance'], $createdRows);
+        $last = $createdRows[array_key_last($createdRows)];
+        $count = count($records);
+        $when = collect($records)
+            ->map(fn ($attendance) => Carbon::parse($attendance->time_in)->format('M d, Y g:i A')
+                .'–'.Carbon::parse($attendance->time_out)->format('g:i A'))
+            ->implode('; ');
 
         \App\Models\Notification::create([
             'user_id' => $student->id,
-            'title' => 'DTR Times Entered',
-            'message' => 'Your supervisor entered a time in and time out for ' . $timeIn->format('M d, Y') . '. The hours are accepted.',
+            'title' => $count === 1 ? 'DTR Times Entered' : 'DTR Shifts Entered',
+            'message' => $count === 1
+                ? 'Your supervisor entered a time in and time out for '.Carbon::parse($records[0]->time_in)->format('M d, Y').'. The hours are accepted.'
+                : 'Your supervisor entered '.$count.' shifts ('.$when.'). The hours are accepted.',
         ]);
 
         return response()->json([
-            'message' => 'Time in and time out saved and accepted on the DTR.',
-            'record' => $attendance,
-            'hour_limits' => $created['hour_limits'],
+            'message' => $count === 1
+                ? 'Time in and time out saved and accepted on the DTR.'
+                : $count.' shifts saved and accepted on the DTR.',
+            'record' => $records[0],
+            'records' => $records,
+            'hour_limits' => $last['hour_limits'],
         ], 201);
+    }
+
+    /** Supervisor removes one or more DTR rows. A remark is required. */
+    public function destroyManual(Request $request)
+    {
+        $supervisor = $this->departmentSupervisor($request);
+        if ($supervisor instanceof \Illuminate\Http\JsonResponse) {
+            return $supervisor;
+        }
+
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1|max:40',
+            'ids.*' => 'integer|distinct',
+            'remark' => 'required|string|max:1000',
+        ]);
+
+        $remark = trim($validated['remark']);
+        if (mb_strlen($remark) < 3) {
+            return response()->json([
+                'message' => 'Enter a remark of at least 3 characters explaining why this DTR is being removed.',
+            ], 422);
+        }
+
+        $ids = array_values(array_unique(array_map('intval', $validated['ids'])));
+        $rows = Attendance::with('user.profile')->whereIn('id', $ids)->get();
+        if ($rows->count() !== count($ids)) {
+            return response()->json(['message' => 'One or more DTR entries could not be found.'], 422);
+        }
+
+        if ($rows->pluck('user_id')->unique()->count() !== 1) {
+            return response()->json(['message' => 'Remove DTR entries for one student at a time.'], 422);
+        }
+
+        $student = $rows->first()->user;
+        if (!$student || !$this->canEditStudentTimes($supervisor, $student)) {
+            return response()->json(['message' => $this->dtrAccessMessage($supervisor)], 403);
+        }
+
+        foreach ($rows as $attendance) {
+            if ($attendance->rendered_hour_event_id) {
+                return response()->json([
+                    'message' => 'Activity attendance is removed by WSPO staff or the group leader from Hours Rendered or Group activities.',
+                ], 403);
+            }
+        }
+
+        $summary = $rows
+            ->sortBy(fn (Attendance $attendance) => $attendance->time_in)
+            ->map(function (Attendance $attendance) {
+                $start = $attendance->time_in ? Carbon::parse($attendance->time_in) : null;
+                if (!$start) {
+                    return 'an undated entry';
+                }
+                $label = $start->format('M d, Y g:i A');
+                if ($attendance->time_out) {
+                    $label .= '–'.Carbon::parse($attendance->time_out)->format('g:i A');
+                } else {
+                    $label .= ' (no time out)';
+                }
+
+                return $label;
+            })
+            ->implode('; ');
+
+        DB::transaction(function () use ($rows) {
+            foreach ($rows as $attendance) {
+                $attendance->delete();
+            }
+        });
+
+        $this->noteDtrRemoval($ids, $remark);
+
+        $count = $rows->count();
+        \App\Models\Notification::create([
+            'user_id' => $student->id,
+            'title' => $count === 1 ? 'DTR Entry Removed' : 'DTR Entries Removed',
+            'message' => 'Your supervisor removed '.$count.' duty '.($count === 1 ? 'entry' : 'entries')
+                .' ('.$summary.'). Remark: '.$remark,
+        ]);
+
+        return response()->json([
+            'message' => $count === 1
+                ? 'DTR entry removed.'
+                : $count.' DTR entries removed.',
+            'removed_ids' => $ids,
+        ]);
     }
 
     /** Supervisor corrects both time in and time out on an existing DTR row. */
@@ -582,5 +734,31 @@ class AttendanceController extends Controller
         }
 
         return 'You can only enter times for working students in your department.';
+    }
+
+    /**
+     * Keep the deletion remark on the activity log written when the row is removed.
+     *
+     * @param  array<int, int>  $ids
+     */
+    private function noteDtrRemoval(array $ids, string $remark): void
+    {
+        try {
+            ActivityLog::query()
+                ->where('action', 'Delete Attendance')
+                ->whereIn('record_id', $ids)
+                ->get()
+                ->each(function (ActivityLog $log) use ($remark) {
+                    $description = rtrim((string) $log->description);
+                    $description = $description !== '' ? $description : 'DTR entry removed.';
+                    if (!str_ends_with($description, '.')) {
+                        $description .= '.';
+                    }
+                    $log->description = $description.' Remark: '.$remark;
+                    $log->save();
+                });
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
     }
 }

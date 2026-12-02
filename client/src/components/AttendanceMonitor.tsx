@@ -22,7 +22,9 @@ import {
     Eye,
     X,
     PenLine,
+    Plus,
     Search,
+    Trash2,
     ChevronLeft,
     ChevronRight,
     Sparkles,
@@ -65,6 +67,24 @@ const monthBounds = (yearMonth: string) => {
     const end = `${yearMonth}-${padMonth(lastDay)}`;
     return { start, end };
 };
+const newShiftKey = () =>
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+
+interface ManualShiftDraft {
+    key: string;
+    date: string;
+    timeIn: string;
+    timeOut: string;
+}
+
+const blankManualShift = (date: string): ManualShiftDraft => ({
+    key: newShiftKey(),
+    date,
+    timeIn: '',
+    timeOut: '',
+});
 
 interface AttendanceRecord {
     id: number;
@@ -183,12 +203,16 @@ const AttendanceMonitor = ({ userRole }: AttendanceMonitorProps) => {
     const [dtrReloadKey, setDtrReloadKey] = useState(0);
 
     // Manual Edit State
-    const [manualDate, setManualDate] = useState(filterDate);
-    const [manualTimeIn, setManualTimeIn] = useState('');
-    const [manualTimeOut, setManualTimeOut] = useState('');
+    const [manualShifts, setManualShifts] = useState<ManualShiftDraft[]>(() => [
+        blankManualShift(filterDate),
+    ]);
     const [manualNote, setManualNote] = useState('');
     const [manualEditingId, setManualEditingId] = useState<number | null>(null);
     const [manualSaving, setManualSaving] = useState(false);
+    const [selectedDtrIds, setSelectedDtrIds] = useState<number[]>([]);
+    const [deleteTargets, setDeleteTargets] = useState<number[] | null>(null);
+    const [deleteRemark, setDeleteRemark] = useState('');
+    const [deleteSaving, setDeleteSaving] = useState(false);
 
     const { start: dtrStart, end: dtrEnd } = monthBounds(dtrMonth);
 
@@ -294,9 +318,11 @@ const AttendanceMonitor = ({ userRole }: AttendanceMonitorProps) => {
     useEffect(() => {
         setDtrProfile((current) => ({ ...current, assigned_office: '' }));
         setManualEditingId(null);
-        setManualTimeIn('');
-        setManualTimeOut('');
+        setManualShifts([blankManualShift(filterDate)]);
         setManualNote('');
+        setSelectedDtrIds([]);
+        setDeleteTargets(null);
+        setDeleteRemark('');
     }, [selectedStudentId]);
 
     useEffect(() => {
@@ -345,6 +371,14 @@ const AttendanceMonitor = ({ userRole }: AttendanceMonitorProps) => {
         };
     }, [canViewStudentDtr, selectedStudentId, dtrStart, dtrEnd, dtrReloadKey]);
 
+    useEffect(() => {
+        const ids = new Set(dtrHistory.map((log) => log.id));
+        setSelectedDtrIds((current) => {
+            const next = current.filter((id) => ids.has(id));
+            return next.length === current.length ? current : next;
+        });
+    }, [dtrHistory]);
+
     const handleDecision = async (id: number, status: 'accepted' | 'rejected') => {
         try {
             await axios.patch(`/api/attendance/${id}/approve`, { status });
@@ -390,44 +424,70 @@ const AttendanceMonitor = ({ userRole }: AttendanceMonitorProps) => {
 
     const resetManualForm = () => {
         setManualEditingId(null);
-        setManualTimeIn('');
-        setManualTimeOut('');
+        setManualShifts([blankManualShift(filterDate)]);
         setManualNote('');
-        setManualDate(filterDate);
     };
 
     const beginManualEdit = (log: StudentDtrLog) => {
         setManualEditingId(log.id);
-        setManualDate(log.time_in ? dateValue(log.time_in) : filterDate);
-        setManualTimeIn(log.time_in ? clockValue(log.time_in) : '');
-        setManualTimeOut(log.time_out ? clockValue(log.time_out) : '');
+        setManualShifts([
+            {
+                key: `edit-${log.id}`,
+                date: log.time_in ? dateValue(log.time_in) : filterDate,
+                timeIn: log.time_in ? clockValue(log.time_in) : '',
+                timeOut: log.time_out ? clockValue(log.time_out) : '',
+            },
+        ]);
         setManualNote(log.task_description || '');
         document
             .getElementById('manual-dtr-form')
             ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
 
+    const updateManualShift = (key: string, patch: Partial<ManualShiftDraft>) => {
+        setManualShifts((current) =>
+            current.map((shift) => (shift.key === key ? { ...shift, ...patch } : shift))
+        );
+    };
+
+    const addManualShift = () => {
+        setManualShifts((current) => {
+            if (current.length >= 10) return current;
+            const last = current[current.length - 1];
+            return [...current, blankManualShift(last?.date || filterDate)];
+        });
+    };
+
     const canEditDtr = canApprove || canApproveWspoStudents;
 
     const saveManualTimes = async () => {
         if (!canEditDtr || !selectedStudentId) return;
-        if (!manualDate || !manualTimeIn || !manualTimeOut) {
-            setToastMsg({ text: 'Enter the date, time in, and time out.', type: 'error' });
+        const incomplete = manualShifts.some(
+            (shift) => !shift.date || !shift.timeIn || !shift.timeOut
+        );
+        if (manualShifts.length === 0 || incomplete) {
+            setToastMsg({ text: 'Enter the date, time in, and time out for each shift.', type: 'error' });
             return;
         }
 
         setManualSaving(true);
         try {
-            const payload = {
-                user_id: Number(selectedStudentId),
-                date: manualDate,
-                time_in: manualTimeIn,
-                time_out: manualTimeOut,
-                task_description: manualNote,
-            };
             const response = manualEditingId
-                ? await axios.patch(`/api/attendance/${manualEditingId}/times`, payload)
-                : await axios.post('/api/attendance/manual', payload);
+                ? await axios.patch(`/api/attendance/${manualEditingId}/times`, {
+                      date: manualShifts[0].date,
+                      time_in: manualShifts[0].timeIn,
+                      time_out: manualShifts[0].timeOut,
+                      task_description: manualNote,
+                  })
+                : await axios.post('/api/attendance/manual', {
+                      user_id: Number(selectedStudentId),
+                      shifts: manualShifts.map((shift) => ({
+                          date: shift.date,
+                          time_in: shift.timeIn,
+                          time_out: shift.timeOut,
+                      })),
+                      task_description: manualNote,
+                  });
             setToastMsg({
                 text: response.data?.message || 'Times saved on the DTR.',
                 type: 'success',
@@ -452,6 +512,65 @@ const AttendanceMonitor = ({ userRole }: AttendanceMonitorProps) => {
     const dtrTotalHours = shownHistory.reduce((sum, log) => sum + hoursFor(log), 0);
     const selectedHomeDepartment = homeDepartment(dtrProfile.course, dtrProfile.assigned_office);
     const selectedYearLabel = formatYearLevel(dtrProfile.year_level);
+    const shownDtrIds = shownHistory.map((log) => log.id);
+    const allShownSelected =
+        shownDtrIds.length > 0 && shownDtrIds.every((id) => selectedDtrIds.includes(id));
+
+    const toggleDtrSelection = (id: number) => {
+        setSelectedDtrIds((current) =>
+            current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+        );
+    };
+
+    const toggleAllShownDtr = () => {
+        setSelectedDtrIds(allShownSelected ? [] : shownDtrIds);
+    };
+
+    const openDeleteDialog = (ids: number[]) => {
+        const unique = [...new Set(ids)];
+        if (unique.length === 0) return;
+        setDeleteTargets(unique);
+        setDeleteRemark('');
+    };
+
+    const confirmDeleteDtr = async () => {
+        if (!canEditDtr || !deleteTargets || deleteTargets.length === 0) return;
+        const remark = deleteRemark.trim();
+        if (remark.length < 3) {
+            setToastMsg({
+                text: 'A remark is required. Explain why these hours are being removed, such as duty time used for class.',
+                type: 'error',
+            });
+            return;
+        }
+
+        const ids = deleteTargets;
+        setDeleteSaving(true);
+        try {
+            const response = await axios.delete('/api/attendance/manual', {
+                data: { ids, remark },
+            });
+            setToastMsg({
+                text: response.data?.message || 'DTR entries removed.',
+                type: 'success',
+            });
+            if (manualEditingId && ids.includes(manualEditingId)) {
+                resetManualForm();
+            }
+            setSelectedDtrIds((current) => current.filter((id) => !ids.includes(id)));
+            setDeleteTargets(null);
+            setDeleteRemark('');
+            setIsLoading(true);
+            fetchAttendance(filterDate);
+            fetchPendingDates();
+            setDtrReloadKey((key) => key + 1);
+        } catch (error) {
+            const message = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            setToastMsg({ text: message || 'Failed to remove the DTR entries.', type: 'error' });
+        } finally {
+            setDeleteSaving(false);
+        }
+    };
 
     const filteredStudents = useMemo(() => {
         const term = studentSearch.trim().toLowerCase();
@@ -1172,50 +1291,88 @@ const AttendanceMonitor = ({ userRole }: AttendanceMonitorProps) => {
                                         event.preventDefault();
                                         saveManualTimes();
                                     }}
-                                    className="grid grid-cols-1 items-end gap-3.5 sm:grid-cols-2 md:grid-cols-5"
+                                    className="space-y-3"
                                 >
-                                    <div>
-                                        <label className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
-                                            Date
-                                        </label>
-                                        <input
-                                            type="date"
-                                            value={manualDate}
-                                            onChange={(event) => setManualDate(event.target.value)}
-                                            required
-                                            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-800 shadow-2xs outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
-                                            Time In
-                                        </label>
-                                        <input
-                                            type="time"
-                                            value={manualTimeIn}
-                                            onChange={(event) =>
-                                                setManualTimeIn(event.target.value)
-                                            }
-                                            required
-                                            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 font-mono text-sm font-bold text-slate-800 shadow-2xs outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
-                                            Time Out
-                                        </label>
-                                        <input
-                                            type="time"
-                                            value={manualTimeOut}
-                                            onChange={(event) =>
-                                                setManualTimeOut(event.target.value)
-                                            }
-                                            required
-                                            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 font-mono text-sm font-bold text-slate-800 shadow-2xs outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
-                                        />
-                                    </div>
-                                    <div className="flex gap-2.5 md:col-span-2">
-                                        <div className="flex-1">
+                                    {manualShifts.map((shift, index) => (
+                                        <div
+                                            key={shift.key}
+                                            className={`grid grid-cols-1 items-end gap-3 sm:grid-cols-2 ${
+                                                !manualEditingId && manualShifts.length > 1
+                                                    ? 'lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]'
+                                                    : 'lg:grid-cols-3'
+                                            }`}
+                                        >
+                                            <div>
+                                                <label className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                                                    {manualShifts.length > 1
+                                                        ? `Shift ${index + 1} date`
+                                                        : 'Date'}
+                                                </label>
+                                                <input
+                                                    type="date"
+                                                    value={shift.date}
+                                                    onChange={(event) =>
+                                                        updateManualShift(shift.key, {
+                                                            date: event.target.value,
+                                                        })
+                                                    }
+                                                    required
+                                                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-800 shadow-2xs outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                                                    Time In
+                                                </label>
+                                                <input
+                                                    type="time"
+                                                    value={shift.timeIn}
+                                                    onChange={(event) =>
+                                                        updateManualShift(shift.key, {
+                                                            timeIn: event.target.value,
+                                                        })
+                                                    }
+                                                    required
+                                                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 font-mono text-sm font-bold text-slate-800 shadow-2xs outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                                                    Time Out
+                                                </label>
+                                                <input
+                                                    type="time"
+                                                    value={shift.timeOut}
+                                                    onChange={(event) =>
+                                                        updateManualShift(shift.key, {
+                                                            timeOut: event.target.value,
+                                                        })
+                                                    }
+                                                    required
+                                                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 font-mono text-sm font-bold text-slate-800 shadow-2xs outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
+                                                />
+                                            </div>
+                                            {!manualEditingId && manualShifts.length > 1 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setManualShifts((current) =>
+                                                            current.filter(
+                                                                (row) => row.key !== shift.key
+                                                            )
+                                                        )
+                                                    }
+                                                    className="inline-flex h-[42px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                                                    aria-label={`Remove shift ${index + 1}`}
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                    Remove
+                                                </button>
+                                            )}
+                                        </div>
+                                    ))}
+                                    <div className="flex flex-col gap-2.5 lg:flex-row lg:items-end">
+                                        <div className="min-w-0 flex-1">
                                             <label className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
                                                 Duty Note (Optional)
                                             </label>
@@ -1229,7 +1386,17 @@ const AttendanceMonitor = ({ userRole }: AttendanceMonitorProps) => {
                                                 className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 shadow-2xs outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20"
                                             />
                                         </div>
-                                        <div className="flex flex-col justify-end">
+                                        <div className="flex flex-wrap gap-2">
+                                            {!manualEditingId && manualShifts.length < 10 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={addManualShift}
+                                                    className="inline-flex h-[42px] items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-4 text-xs font-bold text-indigo-700 transition hover:bg-indigo-50"
+                                                >
+                                                    <Plus className="h-4 w-4" />
+                                                    Add shift
+                                                </button>
+                                            )}
                                             <button
                                                 type="submit"
                                                 disabled={manualSaving || !selectedStudentId}
@@ -1239,11 +1406,11 @@ const AttendanceMonitor = ({ userRole }: AttendanceMonitorProps) => {
                                                     ? 'Saving…'
                                                     : manualEditingId
                                                       ? 'Update'
-                                                      : 'Save'}
+                                                      : manualShifts.length > 1
+                                                        ? `Save ${manualShifts.length} shifts`
+                                                        : 'Save'}
                                             </button>
-                                        </div>
-                                        {manualEditingId && (
-                                            <div className="flex flex-col justify-end">
+                                            {manualEditingId && (
                                                 <button
                                                     type="button"
                                                     onClick={resetManualForm}
@@ -1251,24 +1418,53 @@ const AttendanceMonitor = ({ userRole }: AttendanceMonitorProps) => {
                                                 >
                                                     Cancel
                                                 </button>
-                                            </div>
-                                        )}
+                                            )}
+                                        </div>
                                     </div>
                                 </form>
-                                <p className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-                                    <AlertCircle className="h-3.5 w-3.5 text-indigo-500" />
+                                <p className="mt-3 flex items-start gap-1.5 text-[11px] font-semibold leading-relaxed text-slate-500">
+                                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-500" />
                                     {manualEditingId
                                         ? 'Updating replaces the previous times and keeps the entry accepted.'
-                                        : 'Save adds this shift and accepts it, even when the student has no DTR for the date. Each shift is its own row.'}
+                                        : 'Add one or more shifts, then save them together. Each shift is accepted as its own row, even when the student has no DTR for that date. To drop hours that were used for class, select the rows below and delete them with a remark.'}
                                 </p>
                             </div>
                         )}
 
                         {/* DTR Table View */}
+                        {canEditDtr && shownHistory.length > 0 && (
+                            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-white px-6 py-3">
+                                <p className="text-xs font-bold text-slate-500">
+                                    {selectedDtrIds.length === 0
+                                        ? 'Select rows to remove duty time that was used for class.'
+                                        : `${selectedDtrIds.length} selected`}
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => openDeleteDialog(selectedDtrIds)}
+                                    disabled={selectedDtrIds.length === 0}
+                                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-40"
+                                >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    Delete selected
+                                </button>
+                            </div>
+                        )}
                         <div className="custom-scrollbar overflow-x-auto">
                             <table className="app-data-table w-full border-collapse text-left text-sm">
                                 <thead>
                                     <tr className="bg-slate-950 text-white">
+                                        {canEditDtr && (
+                                            <th className="w-12 px-4 py-3.5">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={allShownSelected}
+                                                    onChange={toggleAllShownDtr}
+                                                    aria-label="Select all DTR rows"
+                                                    className="h-4 w-4 accent-indigo-500"
+                                                />
+                                            </th>
+                                        )}
                                         <th className="px-6 py-3.5 text-[11px] font-extrabold uppercase tracking-widest">
                                             Date
                                         </th>
@@ -1298,7 +1494,7 @@ const AttendanceMonitor = ({ userRole }: AttendanceMonitorProps) => {
                                     {shownHistory.length === 0 ? (
                                         <tr>
                                             <td
-                                                colSpan={canEditDtr ? 7 : 6}
+                                                colSpan={canEditDtr ? 8 : 6}
                                                 className="px-6 py-12 text-center text-slate-400"
                                             >
                                                 <div className="flex flex-col items-center">
@@ -1306,7 +1502,7 @@ const AttendanceMonitor = ({ userRole }: AttendanceMonitorProps) => {
                                                     <span className="text-xs font-bold text-slate-600">
                                                         {selectedStudentId
                                                             ? canEditDtr
-                                                                ? 'No DTR is recorded for this period. Use Manual Timesheet Override above to add time in and time out.'
+                                                                ? 'No DTR is recorded for this period. Use Manual Timesheet Override above to add one or more shifts.'
                                                                 : 'No DTR records found for this period.'
                                                             : 'Choose a student to view their DTR.'}
                                                     </span>
@@ -1319,6 +1515,17 @@ const AttendanceMonitor = ({ userRole }: AttendanceMonitorProps) => {
                                                 key={log.id}
                                                 className="group transition-colors hover:bg-slate-50/80"
                                             >
+                                                {canEditDtr && (
+                                                    <td className="px-4 py-4">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={selectedDtrIds.includes(log.id)}
+                                                            onChange={() => toggleDtrSelection(log.id)}
+                                                            aria-label={`Select DTR row ${log.id}`}
+                                                            className="h-4 w-4 accent-indigo-500"
+                                                        />
+                                                    </td>
+                                                )}
                                                 <td className="whitespace-nowrap px-6 py-4 font-bold text-slate-900">
                                                     {log.time_in
                                                         ? new Date(log.time_in).toLocaleDateString(
@@ -1399,14 +1606,24 @@ const AttendanceMonitor = ({ userRole }: AttendanceMonitorProps) => {
                                                 </td>
                                                 {canEditDtr && (
                                                     <td className="px-6 py-4 text-right">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => beginManualEdit(log)}
-                                                            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs font-bold text-indigo-700 transition hover:bg-indigo-50"
-                                                        >
-                                                            <PenLine className="h-3.5 w-3.5" />
-                                                            Edit
-                                                        </button>
+                                                        <div className="inline-flex items-center justify-end gap-2">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => beginManualEdit(log)}
+                                                                className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs font-bold text-indigo-700 transition hover:bg-indigo-50"
+                                                            >
+                                                                <PenLine className="h-3.5 w-3.5" />
+                                                                Edit
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openDeleteDialog([log.id])}
+                                                                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-50"
+                                                            >
+                                                                <Trash2 className="h-3.5 w-3.5" />
+                                                                Delete
+                                                            </button>
+                                                        </div>
                                                     </td>
                                                 )}
                                             </tr>
@@ -1416,7 +1633,7 @@ const AttendanceMonitor = ({ userRole }: AttendanceMonitorProps) => {
                                 <tfoot>
                                     <tr className="border-t border-slate-200 bg-slate-50/90">
                                         <td
-                                            colSpan={5}
+                                            colSpan={canEditDtr ? 6 : 5}
                                             className="px-6 py-4 text-right text-[11px] font-extrabold uppercase tracking-widest text-slate-500"
                                         >
                                             Total Validated Hours
@@ -1460,6 +1677,88 @@ const AttendanceMonitor = ({ userRole }: AttendanceMonitorProps) => {
                     />
                 )}
             </div>
+
+            {typeof document !== 'undefined' &&
+                createPortal(
+                    <AnimatePresence>
+                        {deleteTargets && (
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm print:hidden"
+                                {...bindPopup(() => {
+                                    if (!deleteSaving) setDeleteTargets(null);
+                                })}
+                            >
+                                <motion.div
+                                    initial={{ opacity: 0, scale: 0.96, y: 16 }}
+                                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                                    exit={{ opacity: 0, scale: 0.96, y: 16 }}
+                                    className="w-full max-w-lg rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-2xl"
+                                    onClick={(event) => event.stopPropagation()}
+                                >
+                                    <div className="flex items-start justify-between gap-4">
+                                        <div>
+                                            <h3 className="text-lg font-black tracking-tight text-slate-900">
+                                                {deleteTargets.length === 1
+                                                    ? 'Remove DTR entry'
+                                                    : `Remove ${deleteTargets.length} DTR entries`}
+                                            </h3>
+                                            <p className="mt-1 text-sm font-medium leading-relaxed text-slate-500">
+                                                These hours leave the student&apos;s record. A remark
+                                                is required, for example when the duty time was used
+                                                for class.
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (!deleteSaving) setDeleteTargets(null);
+                                            }}
+                                            className="rounded-xl border border-slate-200 p-2 text-slate-500 transition hover:bg-slate-50"
+                                            aria-label="Close"
+                                        >
+                                            <X className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                    <label className="mb-1.5 mt-5 block text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                                        Remark
+                                    </label>
+                                    <textarea
+                                        value={deleteRemark}
+                                        onChange={(event) => setDeleteRemark(event.target.value)}
+                                        rows={3}
+                                        required
+                                        maxLength={1000}
+                                        placeholder="e.g. Duty hours were used for class"
+                                        className="w-full resize-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
+                                    />
+                                    <div className="mt-5 flex justify-end gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setDeleteTargets(null)}
+                                            disabled={deleteSaving}
+                                            className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={confirmDeleteDtr}
+                                            disabled={deleteSaving || deleteRemark.trim().length < 3}
+                                            className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-rose-700 disabled:opacity-50"
+                                        >
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                            {deleteSaving ? 'Removing…' : 'Remove'}
+                                        </button>
+                                    </div>
+                                </motion.div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>,
+                    document.body
+                )}
 
             {/* PRINT / VIEW DTR MODAL */}
             {typeof document !== 'undefined' &&

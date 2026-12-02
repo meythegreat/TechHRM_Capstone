@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ActivityLog;
 use App\Models\Attendance;
 use App\Models\CampusSetting;
 use App\Models\ManualAttendanceRequest;
@@ -217,6 +218,91 @@ class ManualAttendanceRequestTest extends TestCase
             ->assertJsonPath('record.status', 'accepted');
 
         $this->assertSame('accepted', Attendance::query()->find($attendanceId)->status);
+    }
+
+    public function test_supervisor_can_save_and_remove_multiple_dtr_shifts(): void
+    {
+        $student = $this->makeUser('Student', 'Library', 'Dina Cruz');
+        $supervisor = $this->makeUser('Supervisor', 'Library', 'Library Supervisor');
+        $outsider = $this->makeUser('Supervisor', 'Registrar', 'Registrar Supervisor');
+
+        Sanctum::actingAs($supervisor);
+        $created = $this->postJson('/api/attendance/manual', [
+            'user_id' => $student->id,
+            'task_description' => 'Split duty from the office log.',
+            'shifts' => [
+                ['date' => '2026-11-13', 'time_in' => '08:00', 'time_out' => '12:00'],
+                ['date' => '2026-11-13', 'time_in' => '13:00', 'time_out' => '17:00'],
+            ],
+        ])->assertCreated()
+            ->assertJsonPath('message', '2 shifts saved and accepted on the DTR.')
+            ->assertJsonCount(2, 'records');
+
+        $ids = collect($created->json('records'))->pluck('id')->all();
+        $this->assertCount(2, Attendance::query()->whereIn('id', $ids)->get());
+        $this->assertSame(
+            'Split duty from the office log.',
+            Attendance::query()->find($ids[0])->task_description
+        );
+
+        $this->postJson('/api/attendance/manual', [
+            'user_id' => $student->id,
+            'shifts' => [
+                ['date' => '2026-11-12', 'time_in' => '08:00', 'time_out' => '12:00'],
+                ['date' => '2026-11-12', 'time_in' => '11:00', 'time_out' => '15:00'],
+            ],
+        ])->assertStatus(422);
+
+        $this->assertSame(2, Attendance::query()->where('user_id', $student->id)->count());
+
+        $this->deleteJson('/api/attendance/manual', [
+            'ids' => $ids,
+        ])->assertStatus(422);
+
+        $this->deleteJson('/api/attendance/manual', [
+            'ids' => [$ids[0]],
+            'remark' => 'No',
+        ])->assertStatus(422);
+
+        Sanctum::actingAs($outsider);
+        $this->deleteJson('/api/attendance/manual', [
+            'ids' => $ids,
+            'remark' => 'Used for class time.',
+        ])->assertForbidden();
+
+        Sanctum::actingAs($supervisor);
+        $this->deleteJson('/api/attendance/manual', [
+            'ids' => $ids,
+            'remark' => 'Used for class time.',
+        ])->assertOk()
+            ->assertJsonPath('message', '2 DTR entries removed.');
+
+        $this->assertSame(0, Attendance::query()->where('user_id', $student->id)->count());
+        $notice = Notification::query()
+            ->where('user_id', $student->id)
+            ->where('title', 'DTR Entries Removed')
+            ->first();
+        $this->assertNotNull($notice);
+        $this->assertStringContainsString('Used for class time.', $notice->message);
+
+        $log = ActivityLog::query()->where('action', 'Delete Attendance')->where('record_id', $ids[0])->first();
+        $this->assertNotNull($log);
+        $this->assertStringContainsString('Used for class time.', $log->description);
+
+        $activity = Attendance::create([
+            'user_id' => $student->id,
+            'time_in' => '2026-11-13 08:00:00',
+            'time_out' => '2026-11-13 10:00:00',
+            'rendered_hours' => 2,
+            'status' => 'accepted',
+            'rendered_hour_event_id' => 1,
+        ]);
+
+        $this->deleteJson('/api/attendance/manual', [
+            'ids' => [$activity->id],
+            'remark' => 'Used for class time.',
+        ])->assertForbidden();
+        $this->assertNotNull(Attendance::query()->find($activity->id));
     }
 
     public function test_student_can_cancel_pending_and_supervisor_can_reject(): void

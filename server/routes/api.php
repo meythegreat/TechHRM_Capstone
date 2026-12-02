@@ -215,6 +215,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/attendance/student/{id}', [AttendanceController::class, 'studentHistory']);
 
         Route::post('/attendance/manual', [AttendanceController::class, 'storeManual']);
+        Route::delete('/attendance/manual', [AttendanceController::class, 'destroyManual']);
         Route::patch('/attendance/{id}/times', [AttendanceController::class, 'updateTimes']);
         Route::get('/attendance/manual-requests', [ManualAttendanceRequestController::class, 'index']);
         Route::patch('/attendance/manual-requests/{manualAttendanceRequest}', [ManualAttendanceRequestController::class, 'decide']);
