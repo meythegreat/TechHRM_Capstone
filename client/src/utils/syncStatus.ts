@@ -13,6 +13,7 @@ import {
   deriveSyncState,
   isCanceledRequestError,
   isConnectivityFailure,
+  msUntilAttendanceFlush,
   shouldTrackRequestAsSync,
   summarizeOutbox,
   syncDisplayDelay,
@@ -544,4 +545,22 @@ export function startSyncMonitor() {
       void syncNow({ silent: true });
     }
   });
+
+  // Login tokens stop working at 11:59:59 PM. Upload queued attendance first.
+  let sessionFlushTimer = 0;
+  const armSessionFlush = () => {
+    window.clearTimeout(sessionFlushTimer);
+    const delay = msUntilAttendanceFlush(new Date());
+    if (delay === 0) {
+      const upload = localStorage.getItem('auth_token')
+        ? flushOutbox().catch(() => undefined)
+        : Promise.resolve();
+      void upload.finally(() => {
+        sessionFlushTimer = window.setTimeout(armSessionFlush, 90_000);
+      });
+      return;
+    }
+    sessionFlushTimer = window.setTimeout(armSessionFlush, delay);
+  };
+  armSessionFlush();
 }

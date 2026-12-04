@@ -31,6 +31,7 @@ import { normalizeFilePath } from './utils/secureFile';
 import { firstPathSegment, resolveStaffPath } from './config/routes';
 import { storeActivityAttendanceCapability } from './utils/wspoActivityAccess';
 import { clearStudentDashboardCache } from './utils/studentDashboardCache';
+import { flushOutbox } from './utils/offlineAttendanceOutbox';
 
 const STAFF_PAGE_TITLES: Record<string, string> = {
   dashboard: 'Dashboard',
@@ -214,7 +215,7 @@ function App() {
         // A server or network failure is not an expired login. Signing out here
         // deletes the session, so a reload after a failed save lands on the login page.
         if (error?.response?.status === 401) {
-          handleLogout();
+          handleLogout({ syncAttendance: false });
         }
       })
       .finally(() => {
@@ -317,8 +318,17 @@ function App() {
     }
   };
 
-  const handleLogout = async () => {
+  const handleLogout = async (options?: { syncAttendance?: boolean }) => {
+    const syncAttendance = options?.syncAttendance !== false;
     try {
+      if (syncAttendance && localStorage.getItem('auth_token')) {
+        await Promise.race([
+          flushOutbox().catch(() => undefined),
+          new Promise((resolve) => {
+            window.setTimeout(resolve, 8000);
+          }),
+        ]);
+      }
       await chatService.leavePresence().catch(() => undefined);
       await unsubscribePhoneNotifications();
       await axios.post('/api/logout');

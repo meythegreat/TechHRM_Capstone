@@ -188,6 +188,34 @@ export function summarizeOutbox(
   };
 }
 
+const MANILA_FLUSH_SECOND = 23 * 3600 + 58 * 60;
+const MANILA_EXPIRY_SECOND = 23 * 3600 + 59 * 60 + 59;
+
+/** Seconds since midnight in Asia/Manila, where login tokens expire at 11:59:59 PM. */
+export function manilaSecondsOfDay(now: Date): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Manila',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now);
+  const read = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? '0');
+  const hour = read('hour') % 24;
+  return hour * 3600 + read('minute') * 60 + read('second');
+}
+
+/**
+ * Wait until 11:58 PM Manila so queued attendance uploads while today's login
+ * is still valid. During the last two minutes, return 0 so the caller flushes now.
+ */
+export function msUntilAttendanceFlush(now: Date): number {
+  const seconds = manilaSecondsOfDay(now);
+  if (seconds < MANILA_FLUSH_SECOND) return (MANILA_FLUSH_SECOND - seconds) * 1000;
+  if (seconds <= MANILA_EXPIRY_SECOND) return 0;
+  return (24 * 3600 - seconds + MANILA_FLUSH_SECOND) * 1000;
+}
+
 export function formatLastSynced(timestamp: number | null, now = Date.now()): string {
   if (timestamp == null || !Number.isFinite(timestamp)) {
     return 'Not synced yet';

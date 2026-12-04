@@ -5,6 +5,7 @@ import {
   connectivityErrorMessage,
   deriveSyncState,
   formatLastSynced,
+  msUntilAttendanceFlush,
   isCanceledRequestError,
   isConnectivityFailure,
   shouldTrackRequestAsSync,
@@ -135,6 +136,17 @@ test('summarizeOutbox counts pending items and extracts the first error', () => 
       outboxErrorMessage: 'Shift overlaps an existing entry.',
     },
   );
+});
+
+test('attendance flush is scheduled before the 11:59 PM Manila logout', () => {
+  const at2300 = new Date('2026-12-04T15:00:00Z');
+  assert.equal(msUntilAttendanceFlush(at2300), 58 * 60 * 1000);
+
+  const at2358 = new Date('2026-12-04T15:58:30Z');
+  assert.equal(msUntilAttendanceFlush(at2358), 0);
+
+  const afterMidnight = new Date('2026-12-04T16:30:00Z');
+  assert.equal(msUntilAttendanceFlush(afterMidnight), (23 * 3600 + 28 * 60) * 1000);
 });
 
 test('formatLastSynced formats empty, recent, and older timestamps cleanly', () => {

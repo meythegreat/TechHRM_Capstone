@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../core/api/api_client.dart';
+import '../../core/offline/offline_attendance_outbox.dart';
 
 class AuthProvider with ChangeNotifier {
   final ApiClient _api = ApiClient();
@@ -21,6 +24,8 @@ class AuthProvider with ChangeNotifier {
   bool _supervisorAbsent = false;
   bool _secretaryActing = false;
   String? _officerPosition;
+  Timer? _sessionFlushTimer;
+  final _outbox = OfflineAttendanceOutbox();
 
   bool get ready => _ready;
   bool get isLoading => _isLoading;
@@ -50,7 +55,10 @@ class AuthProvider with ChangeNotifier {
       final token = await _storage.read(key: 'auth_token').timeout(const Duration(seconds: 2));
       if (token == null || token.isEmpty) return;
       final data = await _api.get('/user');
-      if (data is Map) _applyUser(Map<String, dynamic>.from(data));
+      if (data is Map) {
+        _applyUser(Map<String, dynamic>.from(data));
+        _armSessionFlush();
+      }
     } catch (_) {
       await _storage.delete(key: 'auth_token');
       _clear();
@@ -73,6 +81,8 @@ class AuthProvider with ChangeNotifier {
       }
       await _storage.write(key: 'auth_token', value: data['token'].toString());
       _applyUser(Map<String, dynamic>.from(data['user'] as Map));
+      _armSessionFlush();
+      unawaited(_flushQueuedAttendance(rearm: false));
       return null;
     } on ApiException catch (error) {
       return error.message;
@@ -115,6 +125,11 @@ class AuthProvider with ChangeNotifier {
   }
 
   Future<void> logout() async {
+    _sessionFlushTimer?.cancel();
+    _sessionFlushTimer = null;
+    try {
+      await _outbox.flush(_api).timeout(const Duration(seconds: 8));
+    } catch (_) {}
     try {
       await _api.delete('/chat/presence');
     } catch (_) {}
@@ -193,6 +208,38 @@ class AuthProvider with ChangeNotifier {
         || normalized == 'wspo coordinator'
         || normalized.contains('wspo secretary')
         || normalized.contains('wspo coordinator');
+  }
+
+  /// Login tokens stop working at 11:59:59 PM Asia/Manila. Upload queued
+  /// attendance at 11:58 PM, while this session can still be accepted.
+  void _armSessionFlush() {
+    _sessionFlushTimer?.cancel();
+    if (_userRole == null) return;
+    final delay = _delayUntilManilaAttendanceFlush();
+    if (delay == Duration.zero) {
+      unawaited(_flushQueuedAttendance(rearm: true));
+      return;
+    }
+    _sessionFlushTimer = Timer(delay, () => unawaited(_flushQueuedAttendance(rearm: true)));
+  }
+
+  Future<void> _flushQueuedAttendance({required bool rearm}) async {
+    try {
+      await _outbox.flush(_api).timeout(const Duration(seconds: 20));
+    } catch (_) {}
+    if (!rearm || _userRole == null) return;
+    _sessionFlushTimer?.cancel();
+    _sessionFlushTimer = Timer(const Duration(seconds: 90), _armSessionFlush);
+  }
+
+  Duration _delayUntilManilaAttendanceFlush([DateTime? clock]) {
+    final manila = (clock ?? DateTime.now()).toUtc().add(const Duration(hours: 8));
+    const flushAt = Duration(hours: 23, minutes: 58);
+    final seconds = Duration(hours: manila.hour, minutes: manila.minute, seconds: manila.second);
+    if (seconds < flushAt) return flushAt - seconds;
+    final expiry = const Duration(hours: 23, minutes: 59, seconds: 59);
+    if (seconds <= expiry) return Duration.zero;
+    return const Duration(hours: 24) - seconds + flushAt;
   }
 
   void _clear() {
