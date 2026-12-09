@@ -37,6 +37,17 @@ export type JanitorialLeader = {
   is_present: boolean;
 };
 
+export type JanitorialMemberRequest = {
+  id: number;
+  group_id: number;
+  group_name?: string | null;
+  area?: string | null;
+  student?: JanitorialStudent | null;
+  leader_name?: string | null;
+  status: 'Pending' | 'Approved' | 'Rejected' | string;
+  reviewed_by?: string | null;
+};
+
 export type JanitorialSupervisorAbsence = {
   id: number;
   user_id: number;
@@ -62,6 +73,26 @@ export const janitorialGroupService = {
   async absenceRequests(): Promise<JanitorialSupervisorAbsence[]> {
     const { data } = await axios.get('/api/attendance/janitorial-groups');
     return Array.isArray(data?.absence_requests) ? data.absence_requests : [];
+  },
+
+  async memberRequests(): Promise<JanitorialMemberRequest[]> {
+    const { data } = await axios.get('/api/attendance/janitorial-groups');
+    return Array.isArray(data?.member_requests) ? data.member_requests : [];
+  },
+
+  async memberCandidates(query: string): Promise<JanitorialStudent[]> {
+    const { data } = await axios.get('/api/attendance/janitorial-member-candidates', { params: { q: query } });
+    return Array.isArray(data?.students) ? data.students : [];
+  },
+
+  async requestMember(groupId: number, userId: number) {
+    const { data } = await axios.post(`/api/attendance/janitorial-groups/${groupId}/member-requests`, { user_id: userId });
+    return data as { message: string; request: JanitorialMemberRequest };
+  },
+
+  async decideMemberRequest(id: number, status: 'Approved' | 'Rejected') {
+    const { data } = await axios.patch(`/api/attendance/janitorial-member-requests/${id}`, { status });
+    return data as { message: string; request: JanitorialMemberRequest };
   },
 
   async requestAbsence(absentOn: string, reason: string) {

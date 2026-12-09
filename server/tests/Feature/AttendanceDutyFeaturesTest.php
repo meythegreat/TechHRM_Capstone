@@ -196,6 +196,48 @@ class AttendanceDutyFeaturesTest extends TestCase
         ])->assertStatus(422);
     }
 
+    public function test_janitorial_leader_member_request_waits_for_the_wspo_coordinator(): void
+    {
+        $wspo = $this->makeUser('WSPO Staff', 'WSPO Coordinator', 'WSPO Coord');
+        $immediate = $this->makeUser('Immediate Supervisor', 'Library', 'Lib Secretary');
+        $lead = $this->makeUser('Student', 'Library', 'Lib Lead');
+        $member = $this->makeUser('Student', 'Library', 'Lib Member');
+        $extra = $this->makeUser('Student', 'Clinic', 'Extra Member');
+
+        Sanctum::actingAs($wspo);
+        $groupId = $this->postJson('/api/attendance/janitorial-groups', [
+            'department' => 'Library',
+            'name' => 'Stacks',
+            'area' => 'Second floor stacks',
+            'supervisor_user_id' => $lead->id,
+            'member_ids' => [$member->id],
+        ])->assertCreated()->json('group.id');
+
+        Sanctum::actingAs($lead);
+        $requestId = $this->postJson('/api/attendance/janitorial-groups/'.$groupId.'/member-requests', [
+            'user_id' => $extra->id,
+        ])->assertCreated()
+            ->assertJsonPath('request.status', 'Pending')
+            ->assertJsonPath('request.student.id', $extra->id)
+            ->json('request.id');
+
+        $this->assertDatabaseMissing('janitorial_group_members', [
+            'group_id' => $groupId,
+            'user_id' => $extra->id,
+        ]);
+
+        Sanctum::actingAs($wspo);
+        $this->patchJson('/api/attendance/janitorial-member-requests/'.$requestId, [
+            'status' => 'Approved',
+        ])->assertOk()
+            ->assertJsonPath('request.status', 'Approved');
+
+        $this->assertDatabaseHas('janitorial_group_members', [
+            'group_id' => $groupId,
+            'user_id' => $extra->id,
+        ]);
+    }
+
     public function test_department_without_immediate_supervisor_is_decided_by_the_wspo_coordinator(): void
     {
         $wspo = $this->makeUser('WSPO Staff', 'WSPO Coordinator', 'WSPO Coord');
@@ -999,6 +1041,18 @@ class AttendanceDutyFeaturesTest extends TestCase
             $table->unsignedBigInteger('secondary_immediate_supervisor_user_id')->nullable();
             $table->unsignedBigInteger('tertiary_immediate_supervisor_user_id')->nullable();
             $table->json('departments')->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('janitorial_member_requests', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('group_id')->constrained('janitorial_groups')->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('requested_by')->constrained('users')->cascadeOnDelete();
+            $table->string('status', 20)->default('Pending');
+            $table->text('decision_note')->nullable();
+            $table->unsignedBigInteger('reviewed_by')->nullable();
+            $table->timestamp('reviewed_at')->nullable();
             $table->timestamps();
         });
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\JanitorialGroup;
 use App\Models\JanitorialLeader;
+use App\Models\JanitorialMemberRequest;
 use App\Models\JanitorialSupervisorAbsence;
 use App\Models\Notification;
 use App\Models\User;
@@ -71,6 +72,140 @@ class JanitorialGroupController extends Controller
             'groups' => $presented,
             'leaders' => $this->leaderPayloads($actor, $manages, $groups),
             'absence_requests' => $this->absencePayloads($actor, $manages),
+            'member_requests' => $this->memberRequestPayloads($actor, $manages),
+        ]);
+    }
+
+    /** A janitorial leader asks to add a working student. The WSPO coordinator approves it. */
+    public function requestMember(Request $request, JanitorialGroup $janitorialGroup)
+    {
+        $actor = $request->user();
+        if (! Schema::hasTable('janitorial_member_requests')) {
+            return response()->json(['message' => 'Member requests are not available yet.'], 503);
+        }
+        if ((int) $janitorialGroup->supervisor_user_id !== (int) $actor->id) {
+            return response()->json(['message' => 'Only this group\'s janitorial leader can request a new member.'], 403);
+        }
+
+        $validated = $request->validate([
+            'user_id' => 'required|integer|exists:users,id',
+        ]);
+        $student = User::query()->with('profile')->findOrFail((int) $validated['user_id']);
+        $block = $this->memberRequestBlock($janitorialGroup, $student);
+        if ($block) {
+            return response()->json(['message' => $block], 422);
+        }
+
+        $row = JanitorialMemberRequest::query()->create([
+            'group_id' => $janitorialGroup->id,
+            'user_id' => $student->id,
+            'requested_by' => $actor->id,
+            'status' => JanitorialMemberRequest::PENDING,
+        ]);
+
+        foreach ($this->coordinators() as $coordinator) {
+            Notification::create([
+                'user_id' => $coordinator->id,
+                'title' => 'Janitorial member request',
+                'message' => $actor->name.' asked to add '.$student->name.' to '.$janitorialGroup->area.'.',
+            ]);
+        }
+
+        return response()->json([
+            'message' => 'Request sent. '.$student->name.' joins the group after the WSPO coordinator approves it.',
+            'request' => $this->presentMemberRequest($row->fresh(['student.profile', 'requester', 'group', 'reviewer'])),
+        ], 201);
+    }
+
+    public function memberCandidates(Request $request)
+    {
+        $actor = $request->user();
+        $isLeader = Schema::hasTable('janitorial_leaders')
+            && JanitorialLeader::query()->where('user_id', $actor->id)->exists();
+        if (! $isLeader && ! app(UserController::class)->canManageJanitorialGroups($actor)) {
+            return response()->json(['message' => 'Only a janitorial leader can search for members.'], 403);
+        }
+
+        $term = trim((string) $request->query('q', ''));
+        if (mb_strlen($term) < 2) {
+            return response()->json(['students' => []]);
+        }
+
+        $like = '%'.$term.'%';
+        $students = User::query()
+            ->with('profile:id,user_id,student_id_number,year_level,assigned_office')
+            ->where('role', 'Student')
+            ->where('id', '!=', $actor->id)
+            ->where(function ($query) use ($like) {
+                $query->where('name', 'like', $like)
+                    ->orWhereHas('profile', function ($profile) use ($like) {
+                        $profile->where('student_id_number', 'like', $like)
+                            ->orWhere('assigned_office', 'like', $like);
+                    });
+            })
+            ->orderBy('name')
+            ->limit(20)
+            ->get()
+            ->map(fn (User $student) => $this->studentPayload($student))
+            ->values();
+
+        return response()->json(['students' => $students]);
+    }
+
+    /** WSPO coordinator approves or declines a leader's request to add a member. */
+    public function decideMemberRequest(Request $request, JanitorialMemberRequest $janitorialMemberRequest)
+    {
+        $this->assertCanManage($request);
+        if (! Schema::hasTable('janitorial_member_requests')) {
+            return response()->json(['message' => 'Member requests are not available yet.'], 503);
+        }
+        if ($janitorialMemberRequest->status !== JanitorialMemberRequest::PENDING) {
+            return response()->json(['message' => 'This member request was already decided.'], 422);
+        }
+
+        $validated = $request->validate([
+            'status' => 'required|in:Approved,Rejected',
+        ]);
+        $approved = $validated['status'] === JanitorialMemberRequest::APPROVED;
+        $group = $janitorialMemberRequest->group;
+        $student = $janitorialMemberRequest->student;
+        if (! $group || ! $student) {
+            return response()->json(['message' => 'This member request is no longer valid.'], 422);
+        }
+
+        if ($approved) {
+            $block = $this->memberRequestBlock($group, $student, (int) $janitorialMemberRequest->id);
+            if ($block) {
+                return response()->json(['message' => $block], 422);
+            }
+            $group->members()->syncWithoutDetaching([$student->id]);
+        }
+
+        $janitorialMemberRequest->update([
+            'status' => $approved ? JanitorialMemberRequest::APPROVED : JanitorialMemberRequest::REJECTED,
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+        ]);
+
+        $message = $approved
+            ? $student->name.' was added to '.$group->area.'.'
+            : 'The request to add '.$student->name.' to '.$group->area.' was declined.';
+        Notification::create([
+            'user_id' => $janitorialMemberRequest->requested_by,
+            'title' => $approved ? 'Member request approved' : 'Member request declined',
+            'message' => $message,
+        ]);
+        if ($approved) {
+            Notification::create([
+                'user_id' => $student->id,
+                'title' => 'Added to a janitorial group',
+                'message' => 'You were added to '.$group->area.' ('.$group->name.').',
+            ]);
+        }
+
+        return response()->json([
+            'message' => $message,
+            'request' => $this->presentMemberRequest($janitorialMemberRequest->fresh(['student.profile', 'requester', 'group', 'reviewer'])),
         ]);
     }
 
@@ -623,6 +758,89 @@ class JanitorialGroupController extends Controller
             ->map(fn (JanitorialSupervisorAbsence $row) => $this->presentAbsence($row))
             ->values()
             ->all();
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function memberRequestPayloads(User $actor, bool $manages): array
+    {
+        if (! Schema::hasTable('janitorial_member_requests')) {
+            return [];
+        }
+
+        $query = JanitorialMemberRequest::query()->with(['student.profile', 'requester:id,name', 'group:id,name,area', 'reviewer:id,name']);
+        if ($manages) {
+            $query->orderByRaw("CASE status WHEN 'Pending' THEN 0 WHEN 'Approved' THEN 1 ELSE 2 END");
+        } elseif ($actor->role === 'Student') {
+            $query->where('requested_by', $actor->id);
+        } else {
+            return [];
+        }
+
+        return $query->orderByDesc('id')->limit(40)->get()
+            ->map(fn (JanitorialMemberRequest $row) => $this->presentMemberRequest($row))
+            ->values()
+            ->all();
+    }
+
+    private function presentMemberRequest(JanitorialMemberRequest $row): array
+    {
+        $row->loadMissing(['student.profile', 'requester:id,name', 'group:id,name,area', 'reviewer:id,name']);
+
+        return [
+            'id' => $row->id,
+            'group_id' => $row->group_id,
+            'group_name' => $row->group?->name,
+            'area' => $row->group?->area,
+            'student' => $row->student ? $this->studentPayload($row->student) : null,
+            'leader_name' => $row->requester?->name,
+            'status' => $row->status,
+            'reviewed_by' => $row->reviewer?->name,
+            'reviewed_at' => $row->reviewed_at,
+        ];
+    }
+
+    private function memberRequestBlock(JanitorialGroup $group, User $student, ?int $ignoreRequestId = null): ?string
+    {
+        if ($student->role !== 'Student') {
+            return 'Every member of a janitorial group must be a working student.';
+        }
+        if ((int) $student->id === (int) $group->supervisor_user_id) {
+            return 'The janitorial leader cannot also be listed as a member.';
+        }
+        if (in_array((int) $student->id, $group->immediateSupervisorIds(), true)) {
+            return 'The immediate supervisor is a different person from the members.';
+        }
+        if (Schema::hasTable('janitorial_leaders') && JanitorialLeader::query()->where('user_id', $student->id)->exists()) {
+            return $student->name.' is a janitorial leader and cannot be added as a member.';
+        }
+        $alreadyMember = JanitorialGroup::query()
+            ->whereHas('members', fn ($members) => $members->where('users.id', $student->id))
+            ->exists();
+        if ($alreadyMember) {
+            return $student->name.' already belongs to a janitorial group.';
+        }
+        $duplicate = JanitorialMemberRequest::query()
+            ->where('group_id', $group->id)
+            ->where('user_id', $student->id)
+            ->where('status', JanitorialMemberRequest::PENDING)
+            ->when($ignoreRequestId, fn ($query) => $query->where('id', '!=', $ignoreRequestId))
+            ->exists();
+        if ($duplicate) {
+            return 'A request to add '.$student->name.' is already waiting for the WSPO coordinator.';
+        }
+
+        $pending = JanitorialMemberRequest::query()
+            ->where('group_id', $group->id)
+            ->where('status', JanitorialMemberRequest::PENDING)
+            ->when($ignoreRequestId, fn ($query) => $query->where('id', '!=', $ignoreRequestId))
+            ->count();
+        if ($group->members()->count() + $pending >= JanitorialGroup::MAX_MEMBERS) {
+            return 'A janitorial group may have at most '.JanitorialGroup::MAX_MEMBERS.' members.';
+        }
+
+        return null;
     }
 
     private function presentAbsence(JanitorialSupervisorAbsence $row): array

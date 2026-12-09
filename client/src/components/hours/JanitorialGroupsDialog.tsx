@@ -7,6 +7,7 @@ import {
   janitorialGroupService,
   type JanitorialGroup,
   type JanitorialLeader,
+  type JanitorialMemberRequest,
   type JanitorialSupervisorAbsence,
 } from '../../services/janitorialGroupService';
 import { bindPopup } from '../../utils/popupDismiss';
@@ -50,18 +51,22 @@ export function JanitorialGroupsDialog({ onClose }: { onClose: () => void }) {
   const [saving, setSaving] = useState(false);
   const [panel, setPanel] = useState<'none' | 'leader' | 'group'>('none');
   const [absences, setAbsences] = useState<JanitorialSupervisorAbsence[]>([]);
+  const [memberRequests, setMemberRequests] = useState<JanitorialMemberRequest[]>([]);
   const [decidingId, setDecidingId] = useState<number | null>(null);
+  const [decidingMemberId, setDecidingMemberId] = useState<number | null>(null);
 
   const load = async () => {
-    const [leaderRows, absenceRows, studentRes, officeRes, immediateRes] = await Promise.all([
+    const [leaderRows, absenceRows, memberRows, studentRes, officeRes, immediateRes] = await Promise.all([
       janitorialGroupService.leaders(),
       janitorialGroupService.absenceRequests(),
+      janitorialGroupService.memberRequests(),
       financialService.getHourStudents(),
       axios.get('/api/offices').catch(() => null),
       axios.get('/api/users', { params: { role: 'Immediate Supervisor', per_page: 100 } }).catch(() => null),
     ]);
     setLeaders(leaderRows);
     setAbsences(absenceRows);
+    setMemberRequests(memberRows);
     setStudents((studentRes.students || []) as StudentOption[]);
     const officeRows = Array.isArray(officeRes?.data) ? officeRes.data : [];
     setOffices(officeRows.map((office: { name?: string }) => (office.name || '').trim()).filter(Boolean));
@@ -237,6 +242,21 @@ export function JanitorialGroupsDialog({ onClose }: { onClose: () => void }) {
     }
   };
 
+  const decideMember = async (id: number, status: 'Approved' | 'Rejected') => {
+    setDecidingMemberId(id);
+    try {
+      const res = await janitorialGroupService.decideMemberRequest(id, status);
+      setNoticeError(false);
+      setNotice(res.message || 'Updated.');
+      await load();
+    } catch (error) {
+      setNoticeError(true);
+      setNotice(apiError(error, 'Could not decide this member request.'));
+    } finally {
+      setDecidingMemberId(null);
+    }
+  };
+
   const decideAbsence = async (id: number, status: 'Approved' | 'Rejected') => {
     setDecidingId(id);
     try {
@@ -355,8 +375,46 @@ export function JanitorialGroupsDialog({ onClose }: { onClose: () => void }) {
               'The janitorial supervisor can recommend approval, deduct hours, and add notes.',
               'The immediate supervisor reviews that recommendation and has the final say. This account is separate from the department secretary. The department supervisor can approve only when an absence is reported in advance.',
               'Janitorial supervisors request their own absence here. They stay on duty until the WSPO coordinator approves it.',
+              'A janitorial leader can request extra members from Janitorial code. Those students join the group only after you approve the request here.',
             ]}
           />
+
+          {memberRequests.some((row) => row.status === 'Pending') && (
+            <div className="space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4">
+              <p className="text-sm font-black tracking-tight text-emerald-950">Member requests</p>
+              <p className="text-xs font-medium text-emerald-900">
+                A janitorial leader asked to add these students. They are not members until you approve.
+              </p>
+              <ul className="space-y-2">
+                {memberRequests.filter((row) => row.status === 'Pending').map((row) => (
+                  <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-white px-3 py-2">
+                    <div className="min-w-0 text-xs font-semibold text-slate-700">
+                      <p className="font-extrabold text-slate-900">{row.student?.name || 'Student'} · {row.area}</p>
+                      <p className="mt-0.5">Requested by {row.leader_name || 'the janitorial leader'}</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={decidingMemberId === row.id}
+                        onClick={() => decideMember(row.id, 'Approved')}
+                        className="rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white disabled:opacity-45"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        disabled={decidingMemberId === row.id}
+                        onClick={() => decideMember(row.id, 'Rejected')}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-700 disabled:opacity-45"
+                      >
+                        Decline
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {absences.some((row) => row.status === 'Pending') && (
             <div className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50/80 p-4">

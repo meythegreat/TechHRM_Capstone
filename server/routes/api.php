@@ -149,6 +149,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/attendance/janitorial-final-reviews', [\App\Http\Controllers\JanitorialReviewController::class, 'finalIndex']);
     Route::post('/attendance/janitorial-immediate-absence', [\App\Http\Controllers\JanitorialReviewController::class, 'informAbsence']);
     Route::post('/attendance/janitorial-supervisor-absence', [\App\Http\Controllers\JanitorialGroupController::class, 'requestAbsence']);
+    Route::get('/attendance/janitorial-member-candidates', [\App\Http\Controllers\JanitorialGroupController::class, 'memberCandidates']);
+    Route::post('/attendance/janitorial-groups/{janitorialGroup}/member-requests', [\App\Http\Controllers\JanitorialGroupController::class, 'requestMember']);
     Route::post('/attendance/janitorial-supervision', [\App\Http\Controllers\JanitorialReviewController::class, 'supervisionPhoto']);
     Route::patch('/attendance/janitorial-reviews/{attendance}', [\App\Http\Controllers\JanitorialReviewController::class, 'decide']);
     Route::get('/attendance/janitorial-offline-requests', [\App\Http\Controllers\ManualAttendanceRequestController::class, 'janitorialQueue']);
@@ -225,6 +227,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/attendance/janitorial-leaders', [\App\Http\Controllers\JanitorialGroupController::class, 'storeLeader']);
         Route::patch('/attendance/janitorial-leaders/{janitorialLeader}', [\App\Http\Controllers\JanitorialGroupController::class, 'updateLeader']);
         Route::patch('/attendance/janitorial-supervisor-absence/{janitorialSupervisorAbsence}', [\App\Http\Controllers\JanitorialGroupController::class, 'decideAbsence']);
+        Route::patch('/attendance/janitorial-member-requests/{janitorialMemberRequest}', [\App\Http\Controllers\JanitorialGroupController::class, 'decideMemberRequest']);
         Route::delete('/attendance/janitorial-leaders/{janitorialLeader}', [\App\Http\Controllers\JanitorialGroupController::class, 'destroyLeader']);
         Route::post('/attendance/janitorial-groups', [\App\Http\Controllers\JanitorialGroupController::class, 'store']);
         Route::put('/attendance/janitorial-groups/{janitorialGroup}', [\App\Http\Controllers\JanitorialGroupController::class, 'update']);
