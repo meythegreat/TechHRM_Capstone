@@ -656,7 +656,7 @@ class ManualAttendanceRequestController extends Controller
         if (! $group) {
             return response()->json(['message' => 'This offline request is not tied to a janitorial group.'], 422);
         }
-        if (! $group->immediate_supervisor_user_id) {
+        if ($group->immediateSupervisorIds() === []) {
             return response()->json(['message' => 'This janitorial group needs an immediate supervisor before it can be reviewed.'], 422);
         }
 
@@ -745,12 +745,12 @@ class ManualAttendanceRequestController extends Controller
             'Supervisor decision',
             $leaderMessage,
         );
-        if ($group?->immediate_supervisor_user_id) {
-            Notification::create([
-                'user_id' => $group->immediate_supervisor_user_id,
-                'title' => 'Janitorial offline request needs your final say',
-                'message' => $reviewer->name.' '.($approved ? 'approved' : 'declined').' an offline janitorial request. You have the final say.',
-            ]);
+        if ($group) {
+            JanitorialApproval::notifyImmediates(
+                $group,
+                'Janitorial offline request needs your final say',
+                $reviewer->name.' '.($approved ? 'approved' : 'declined').' an offline janitorial request. You have the final say.',
+            );
         }
 
         return response()->json([

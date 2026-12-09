@@ -595,6 +595,8 @@ class CleaningProofTest extends TestCase
             $table->string('area', 120);
             $table->foreignId('supervisor_user_id')->constrained('users')->cascadeOnDelete();
             $table->unsignedBigInteger('immediate_supervisor_user_id')->nullable();
+            $table->unsignedBigInteger('secondary_immediate_supervisor_user_id')->nullable();
+            $table->json('departments')->nullable();
             $table->timestamps();
         });
 

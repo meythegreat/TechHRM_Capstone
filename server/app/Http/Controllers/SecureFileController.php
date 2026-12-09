@@ -235,7 +235,8 @@ class SecureFileController extends Controller
                         ->where('id', $shift->janitorial_group_id)
                         ->where(function ($group) use ($user) {
                             $group->where('supervisor_user_id', $user->id)
-                                ->orWhere('immediate_supervisor_user_id', $user->id);
+                                ->orWhere('immediate_supervisor_user_id', $user->id)
+                                ->orWhere('secondary_immediate_supervisor_user_id', $user->id);
                         })
                         ->exists();
                 }
@@ -257,7 +258,8 @@ class SecureFileController extends Controller
                     ->where('id', $attendance->janitorial_group_id)
                     ->where(function ($group) use ($user) {
                         $group->where('supervisor_user_id', $user->id)
-                            ->orWhere('immediate_supervisor_user_id', $user->id);
+                            ->orWhere('immediate_supervisor_user_id', $user->id)
+                            ->orWhere('secondary_immediate_supervisor_user_id', $user->id);
                     })
                     ->exists();
             }

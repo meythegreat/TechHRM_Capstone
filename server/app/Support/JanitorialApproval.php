@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Http\Controllers\UserController;
 use App\Models\Attendance;
 use App\Models\JanitorialGroup;
+use App\Models\Notification;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -49,7 +50,29 @@ class JanitorialApproval
 
     public static function isImmediateSupervisor(User $user, JanitorialGroup $group): bool
     {
-        return (int) ($group->immediate_supervisor_user_id ?? 0) === (int) $user->id;
+        return in_array((int) $user->id, $group->immediateSupervisorIds(), true);
+    }
+
+    public static function overseesDepartment(User $actor, JanitorialGroup $group): bool
+    {
+        foreach ($group->departmentList() as $department) {
+            if (self::isDeanOrPersonInCharge($actor, $department)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static function notifyImmediates(JanitorialGroup $group, string $title, string $message): void
+    {
+        foreach ($group->immediateSupervisorIds() as $userId) {
+            Notification::create([
+                'user_id' => $userId,
+                'title' => $title,
+                'message' => $message,
+            ]);
+        }
     }
 
     public static function isJanitorialSupervisor(User $user, JanitorialGroup $group): bool
@@ -150,16 +173,22 @@ class JanitorialApproval
 
     public static function canCover(User $actor, JanitorialGroup $group, Carbon $dutyDate): bool
     {
-        $immediateId = (int) ($group->immediate_supervisor_user_id ?? 0);
-        if ($immediateId <= 0 || $immediateId === (int) $actor->id) {
+        if (self::isImmediateSupervisor($actor, $group)) {
             return false;
         }
 
-        if (! self::immediateSupervisorAbsentOn($immediateId, $dutyDate)) {
+        $immediateIds = $group->immediateSupervisorIds();
+        if ($immediateIds === []) {
             return false;
         }
 
-        return self::isDeanOrPersonInCharge($actor, (string) $group->department);
+        foreach ($immediateIds as $immediateId) {
+            if (! self::immediateSupervisorAbsentOn($immediateId, $dutyDate)) {
+                return false;
+            }
+        }
+
+        return self::overseesDepartment($actor, $group);
     }
 
     /**

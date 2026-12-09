@@ -59,7 +59,7 @@ class JanitorialReviewController extends Controller
         $mine = $groups->filter(fn (JanitorialGroup $group) => JanitorialApproval::isImmediateSupervisor($actor, $group));
         $cover = $groups->filter(function (JanitorialGroup $group) use ($actor) {
             return ! JanitorialApproval::isImmediateSupervisor($actor, $group)
-                && JanitorialApproval::isDeanOrPersonInCharge($actor, (string) $group->department);
+                && JanitorialApproval::overseesDepartment($actor, $group);
         });
 
         $reports = $mine->isNotEmpty() ? $this->upcomingAbsences((int) $actor->id) : [];
@@ -138,7 +138,7 @@ class JanitorialReviewController extends Controller
     {
         $actor = $request->user()->loadMissing('profile');
         $groups = JanitorialGroup::query()
-            ->where('immediate_supervisor_user_id', $actor->id)
+            ->coveredByImmediate($actor->id)
             ->get();
         if ($groups->isEmpty()) {
             return response()->json(['message' => 'Only an assigned immediate supervisor can report a janitorial absence.'], 403);
@@ -234,7 +234,7 @@ class JanitorialReviewController extends Controller
         if (! JanitorialApproval::isJanitorialSupervisor($user, $group)) {
             return response()->json(['message' => 'Choose one of the areas assigned to you.'], 403);
         }
-        if (! $group->immediate_supervisor_user_id) {
+        if ($group->immediateSupervisorIds() === []) {
             return response()->json(['message' => 'This group has no immediate supervisor yet, so supervising hours cannot be submitted.'], 422);
         }
         if (! \App\Models\JanitorialLeader::isOnDuty((int) $user->id)) {
@@ -305,11 +305,11 @@ class JanitorialReviewController extends Controller
             'cleaning_before_captured_at' => $capturedAt,
         ]);
 
-        Notification::create([
-            'user_id' => $group->immediate_supervisor_user_id,
-            'title' => 'Janitorial supervising photo',
-            'message' => $user->name.' submitted an on-the-spot photo at '.$group->area.'. Accept it to record '.DutyHours::JANITORIAL_FIXED_HOURS.' supervising hours.',
-        ]);
+        JanitorialApproval::notifyImmediates(
+            $group,
+            'Janitorial supervising photo',
+            $user->name.' submitted an on-the-spot photo at '.$group->area.'. Accept it to record '.DutyHours::JANITORIAL_FIXED_HOURS.' supervising hours.',
+        );
 
         return response()->json([
             'message' => 'Presence photo saved. '.DutyHours::JANITORIAL_FIXED_HOURS.' supervising hours are recorded on your DTR after the immediate supervisor accepts it.',
@@ -406,15 +406,13 @@ class JanitorialReviewController extends Controller
             $remarks !== '' ? [['label' => 'Remarks', 'value' => $remarks]] : [],
         );
 
-        if ($group->immediate_supervisor_user_id) {
-            Notification::create([
-                'user_id' => $group->immediate_supervisor_user_id,
-                'title' => 'Janitorial decision needs your final say',
-                'message' => $actor->name.' '.($approved ? 'approved' : 'declined').' a '.$when.' janitorial entry'
-                    .($remarks !== '' ? '. Note: '.$remarks : '.')
-                    .' You have the final say.',
-            ]);
-        }
+        JanitorialApproval::notifyImmediates(
+            $group,
+            'Janitorial decision needs your final say',
+            $actor->name.' '.($approved ? 'approved' : 'declined').' a '.$when.' janitorial entry'
+                .($remarks !== '' ? '. Note: '.$remarks : '.')
+                .' You have the final say.',
+        );
 
         return response()->json([
             'message' => $approved
@@ -441,7 +439,7 @@ class JanitorialReviewController extends Controller
         if (! JanitorialApproval::awaitingFinal((string) $attendance->status)) {
             return response()->json(['message' => 'The janitorial supervisor must record a decision before you can give the final say.'], 422);
         }
-        if (! $group->immediate_supervisor_user_id) {
+        if ($group->immediateSupervisorIds() === []) {
             return response()->json(['message' => 'Assign an immediate supervisor before this entry can be confirmed.'], 422);
         }
 
@@ -571,9 +569,10 @@ class JanitorialReviewController extends Controller
             return false;
         }
 
-        $absent = JanitorialApproval::immediateSupervisorAbsentOn(
-            (int) $row->janitorialGroup->immediate_supervisor_user_id,
-            Carbon::parse($row->time_in ?? now()),
+        $dutyDate = Carbon::parse($row->time_in ?? now());
+        $immediateIds = $row->janitorialGroup->immediateSupervisorIds();
+        $absent = $immediateIds !== [] && collect($immediateIds)->every(
+            fn (int $id) => JanitorialApproval::immediateSupervisorAbsentOn($id, $dutyDate)
         );
         if ($awaiting && $absent) {
             return true;
@@ -604,9 +603,9 @@ class JanitorialReviewController extends Controller
         }
 
         $dates = $row->shifts->map(fn ($shift) => Carbon::parse($shift->work_date));
-        $absent = $dates->every(fn (Carbon $date) => JanitorialApproval::immediateSupervisorAbsentOn(
-            (int) $group->immediate_supervisor_user_id,
-            $date,
+        $immediateIds = $group->immediateSupervisorIds();
+        $absent = $immediateIds !== [] && $dates->every(fn (Carbon $date) => collect($immediateIds)->every(
+            fn (int $id) => JanitorialApproval::immediateSupervisorAbsentOn($id, $date)
         ));
         if ($awaiting && $absent) {
             return true;
@@ -643,7 +642,7 @@ class JanitorialReviewController extends Controller
         $supervisors = User::query()->where('role', 'Supervisor')->with('profile')->get();
         $notified = [];
         foreach ($supervisors as $supervisor) {
-            $matches = $groups->contains(fn (JanitorialGroup $group) => JanitorialApproval::isDeanOrPersonInCharge($supervisor, (string) $group->department));
+            $matches = $groups->contains(fn (JanitorialGroup $group) => JanitorialApproval::overseesDepartment($supervisor, $group));
             if (! $matches || isset($notified[$supervisor->id])) {
                 continue;
             }
@@ -696,7 +695,7 @@ class JanitorialReviewController extends Controller
             'student_name' => $row->user?->name,
             'student_id_number' => $row->user?->profile?->student_id_number,
             'group_name' => $row->janitorialGroup?->name,
-            'department' => $row->janitorialGroup?->department,
+            'department' => $row->janitorialGroup?->departmentLabel(),
             'area' => $row->janitorial_area ?: $row->janitorialGroup?->area,
             'time_in' => optional($row->time_in)?->toIso8601String(),
             'time_out' => optional($row->time_out)?->toIso8601String(),
@@ -711,7 +710,10 @@ class JanitorialReviewController extends Controller
             'deducted_hours' => $leaderApproved ? $deducted : 0,
             'leader_remarks' => $row->janitorial_leader_remarks,
             'credited_if_accepted' => $preview,
-            'immediate_supervisor_name' => $row->janitorialGroup?->immediateSupervisor?->name,
+            'immediate_supervisor_name' => collect([
+                $row->janitorialGroup?->immediateSupervisor?->name,
+                $row->janitorialGroup?->secondaryImmediateSupervisor?->name,
+            ])->filter()->unique()->implode(', ') ?: null,
             'final_on_behalf' => (bool) $row->janitorial_final_on_behalf,
         ];
     }

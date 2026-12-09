@@ -13,10 +13,12 @@ export type JanitorialStudent = {
 export type JanitorialGroup = {
   id: number;
   department: string;
+  departments?: string[];
   name: string;
   area: string;
   supervisor: JanitorialStudent | null;
   immediate_supervisor?: JanitorialStudent | null;
+  immediate_supervisors?: JanitorialStudent[];
   members: JanitorialStudent[];
   member_count: number;
   max_members: number;
@@ -92,14 +94,17 @@ export const janitorialGroupService = {
 
   async save(payload: {
     id?: number;
-    department: string;
+    department?: string;
+    departments: string[];
     name?: string;
     area: string;
     supervisor_user_id: number;
     member_ids: number[];
   }) {
+    const departments = payload.departments.map((name) => name.trim()).filter(Boolean).slice(0, 2);
     const body = {
-      department: payload.department,
+      department: departments[0] || payload.department || '',
+      departments,
       name: payload.name || payload.area,
       area: payload.area,
       supervisor_user_id: payload.supervisor_user_id,

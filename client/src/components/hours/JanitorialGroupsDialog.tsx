@@ -40,7 +40,7 @@ export function JanitorialGroupsDialog({ onClose }: { onClose: () => void }) {
   const [leaderUserId, setLeaderUserId] = useState<number | null>(null);
   const [name, setName] = useState('');
   const [area, setArea] = useState('');
-  const [department, setDepartment] = useState('');
+  const [departments, setDepartments] = useState<string[]>([]);
   const [memberIds, setMemberIds] = useState<number[]>([]);
   const [offices, setOffices] = useState<string[]>([]);
   const [immediates, setImmediates] = useState<StudentOption[]>([]);
@@ -106,17 +106,19 @@ export function JanitorialGroupsDialog({ onClose }: { onClose: () => void }) {
     [students, term, leaderUserIds, memberUserIds],
   );
 
-  const matchedImmediate = useMemo(() => {
-    const key = department.trim().toLowerCase();
-    if (!key) return null;
-    return immediates.find((person) => (person.assigned_office || '').trim().toLowerCase() === key) || null;
-  }, [department, immediates]);
+  const matchedImmediates = useMemo(() => departments.map((name) => {
+    const key = name.trim().toLowerCase();
+    const person = immediates.find((row) => (row.assigned_office || '').trim().toLowerCase() === key) || null;
+    return { department: name, person };
+  }), [departments, immediates]);
 
   const departmentChoices = useMemo(() => {
     const names = new Set(offices);
-    if (department.trim() && !names.has(department.trim())) names.add(department.trim());
+    departments.forEach((name) => {
+      if (name.trim() && !names.has(name.trim())) names.add(name.trim());
+    });
     return Array.from(names);
-  }, [offices, department]);
+  }, [offices, departments]);
 
   const memberChoices = useMemo(
     () => students.filter((student) => (
@@ -134,7 +136,7 @@ export function JanitorialGroupsDialog({ onClose }: { onClose: () => void }) {
     setLeaderUserId(null);
     setName('');
     setArea('');
-    setDepartment('');
+    setDepartments([]);
     setMemberIds([]);
     setSearch('');
   };
@@ -156,9 +158,18 @@ export function JanitorialGroupsDialog({ onClose }: { onClose: () => void }) {
     setLeaderUserId(leader.user?.id ?? group.supervisor?.id ?? null);
     setName(group.name === group.area ? '' : group.name);
     setArea(group.area);
-    setDepartment(group.department || '');
+    const selected = (group.departments || []).map((name) => name.trim()).filter(Boolean);
+    setDepartments(selected.length > 0 ? selected.slice(0, 2) : (group.department ? [group.department] : []));
     setMemberIds(group.members.map((member) => member.id));
     setSearch('');
+  };
+
+  const toggleDepartment = (name: string) => {
+    setDepartments((current) => {
+      if (current.includes(name)) return current.filter((value) => value !== name);
+      if (current.length >= 2) return current;
+      return [...current, name];
+    });
   };
 
   const toggleMember = (id: number) => {
@@ -194,14 +205,15 @@ export function JanitorialGroupsDialog({ onClose }: { onClose: () => void }) {
       setNotice('Choose a janitorial leader first.');
       return;
     }
-    if (!department.trim()) {
+    if (departments.length === 0) {
       setNoticeError(true);
-      setNotice('Select the department area. Its immediate supervisor is assigned automatically.');
+      setNotice('Select up to 2 department areas. Each immediate supervisor is assigned automatically.');
       return;
     }
-    if (!matchedImmediate) {
+    const missing = matchedImmediates.find((row) => !row.person);
+    if (missing) {
       setNoticeError(true);
-      setNotice(`No immediate supervisor is assigned to ${department}. Create that account first. It is separate from the department secretary.`);
+      setNotice(`No immediate supervisor is assigned to ${missing.department}. Create that account first. It is separate from the department secretary.`);
       return;
     }
     if (!area.trim()) {
@@ -213,7 +225,7 @@ export function JanitorialGroupsDialog({ onClose }: { onClose: () => void }) {
     try {
       const res = await janitorialGroupService.save({
         id: editingId || undefined,
-        department: department.trim(),
+        departments,
         name: name.trim() || area.trim(),
         area: area.trim(),
         supervisor_user_id: leaderUserId,
@@ -344,7 +356,7 @@ export function JanitorialGroupsDialog({ onClose }: { onClose: () => void }) {
             variant="inline"
             title="Group rules & approval flow"
             items={[
-              'Select the department area first. The immediate supervisor for that department is assigned automatically.',
+              'Select up to 2 department areas. The immediate supervisor for each department is assigned automatically.',
               'Members can come from any department. One janitorial supervisor can cover up to 3 cleaning areas, with up to 6 members in each group.',
               'The janitorial supervisor can recommend approval, deduct hours, and add notes.',
               'The immediate supervisor reviews that recommendation and has the final say. This account is separate from the department secretary. The department supervisor can approve only when an absence is reported in advance.',
@@ -440,23 +452,40 @@ export function JanitorialGroupsDialog({ onClose }: { onClose: () => void }) {
               </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Department area</label>
-                  <select
-                    value={department}
-                    onChange={(event) => setDepartment(event.target.value)}
-                    className={inputClass}
-                  >
-                    <option value="">Select the department</option>
-                    {departmentChoices.map((office) => (
-                      <option key={office} value={office}>{office}</option>
-                    ))}
-                  </select>
+                  <label className="mb-1 block text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Department areas · {departments.length}/2</label>
+                  <ul className="max-h-40 space-y-1 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2">
+                    {departmentChoices.length === 0 ? (
+                      <li className="px-2 py-1.5 text-xs font-medium text-slate-500">No departments yet.</li>
+                    ) : departmentChoices.map((office) => {
+                      const checked = departments.includes(office);
+                      return (
+                        <li key={office}>
+                          <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-xs transition hover:bg-slate-50">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={!checked && departments.length >= 2}
+                              onChange={() => toggleDepartment(office)}
+                              className="h-4 w-4 accent-emerald-600"
+                            />
+                            <span className="font-bold text-slate-800">{office}</span>
+                          </label>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </div>
                 <div>
                   <label className="mb-1 block text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Immediate supervisor</label>
-                  <p className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-900">
-                    {matchedImmediate?.name || (department ? 'None assigned to this department' : 'Chosen from the department')}
-                  </p>
+                  <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-900">
+                    {matchedImmediates.length === 0 ? (
+                      <p>Chosen from the departments</p>
+                    ) : matchedImmediates.map((row) => (
+                      <p key={row.department}>
+                        {row.person?.name || `None assigned to ${row.department}`}
+                      </p>
+                    ))}
+                  </div>
                 </div>
                 <div>
                   <label className="mb-1 block text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Cleaning area</label>
@@ -595,9 +624,9 @@ export function JanitorialGroupsDialog({ onClose }: { onClose: () => void }) {
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
                             <p className="text-sm font-extrabold text-slate-900">{group.name}</p>
-                            <p className="mt-0.5 text-xs font-medium text-slate-500">Department: {group.department || '—'} · Area: {group.area}</p>
+                            <p className="mt-0.5 text-xs font-medium text-slate-500">Department: {(group.departments && group.departments.length > 0 ? group.departments.join(', ') : group.department) || '—'} · Area: {group.area}</p>
                             <p className="mt-1 text-xs font-semibold text-slate-600">
-                              Immediate supervisor: <span className="text-slate-900">{group.immediate_supervisor?.name || 'Not assigned'}</span>
+                              Immediate supervisor: <span className="text-slate-900">{(group.immediate_supervisors && group.immediate_supervisors.length > 0 ? group.immediate_supervisors.map((person) => person.name).join(', ') : group.immediate_supervisor?.name) || 'Not assigned'}</span>
                             </p>
                             <p className="mt-0.5 text-xs text-slate-600">
                               Members: {group.members.map((member) => member.name).join(', ') || 'None'}

@@ -162,6 +162,37 @@ class AttendanceDutyFeaturesTest extends TestCase
         );
     }
 
+    public function test_janitorial_group_can_cover_two_departments(): void
+    {
+        $wspo = $this->makeUser('WSPO Staff', 'WSPO Coordinator', 'WSPO Coord');
+        $libraryImmediate = $this->makeUser('Immediate Supervisor', 'Library', 'Lib Secretary');
+        $clinicImmediate = $this->makeUser('Immediate Supervisor', 'Clinic', 'Clinic Secretary');
+        $lead = $this->makeUser('Student', 'Library', 'Lib Lead');
+        $member = $this->makeUser('Student', 'Library', 'Lib Member');
+
+        Sanctum::actingAs($wspo);
+        $this->postJson('/api/attendance/janitorial-groups', [
+            'departments' => ['Library', 'Clinic'],
+            'name' => 'Hall crew',
+            'area' => 'Main hall',
+            'supervisor_user_id' => $lead->id,
+            'member_ids' => [$member->id],
+        ])->assertCreated()
+            ->assertJsonPath('group.departments.0', 'Library')
+            ->assertJsonPath('group.departments.1', 'Clinic')
+            ->assertJsonPath('group.department', 'Library, Clinic')
+            ->assertJsonPath('group.immediate_supervisor.id', $libraryImmediate->id)
+            ->assertJsonPath('group.immediate_supervisors.1.id', $clinicImmediate->id);
+
+        $this->postJson('/api/attendance/janitorial-groups', [
+            'departments' => ['Library', 'Clinic', 'Registrar'],
+            'name' => 'Too many',
+            'area' => 'Lobby',
+            'supervisor_user_id' => $lead->id,
+            'member_ids' => [$member->id],
+        ])->assertStatus(422);
+    }
+
     public function test_janitorial_offline_request_credits_janitorial_type(): void
     {
         $coordinator = $this->makeUser('WSPO Staff', 'WSPO Coordinator', 'WSPO Coord');
@@ -937,6 +968,8 @@ class AttendanceDutyFeaturesTest extends TestCase
             $table->string('area', 120);
             $table->foreignId('supervisor_user_id')->constrained('users')->cascadeOnDelete();
             $table->unsignedBigInteger('immediate_supervisor_user_id')->nullable();
+            $table->unsignedBigInteger('secondary_immediate_supervisor_user_id')->nullable();
+            $table->json('departments')->nullable();
             $table->timestamps();
         });
 
