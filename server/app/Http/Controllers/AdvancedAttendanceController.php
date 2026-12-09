@@ -11,7 +11,6 @@ use App\Support\ClassHoursDuty;
 use App\Support\CleaningProof;
 use App\Support\DutyHours;
 use App\Support\HourLimits;
-use App\Support\JanitorialWindows;
 use App\Support\RenderedHours;
 use App\Support\WorkSchedule;
 use App\Support\SuperAdminAudit;
@@ -1466,10 +1465,8 @@ class AdvancedAttendanceController extends Controller
             return $limitDenial;
         }
 
-        if ($windowMessage = JanitorialWindows::rejectionMessage((int) $user->id, $now)) {
-            return response()->json(['message' => $windowMessage], 422);
-        }
-
+        // Photo attendance stays inside the morning and afternoon windows.
+        // A supervisor code can be used any time the leader is present.
         $method = $request->input('method', 'passcode');
         try {
             $attendance = Cache::lock('attendance-open:'.$user->id, 10)->block(5, function () use ($user, $now, $group, $method, $validToken) {

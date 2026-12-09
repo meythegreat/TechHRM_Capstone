@@ -56,6 +56,7 @@ const STAFF_PAGE_TITLES: Record<string, string> = {
 const STUDENT_PAGE_TITLES: Record<string, string> = {
   dashboard: 'Dashboard',
   attendance: 'Attendance / DTR',
+  'janitorial-members': 'Janitorial members',
   'janitorial-code': 'Janitorial code',
   'janitorial-approval': 'Janitorial approval',
   'year-activities': 'Year Activities',

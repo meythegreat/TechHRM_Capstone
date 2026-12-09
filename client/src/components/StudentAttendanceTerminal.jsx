@@ -957,7 +957,7 @@ const StudentAttendanceTerminal = () => {
                                                     items={[
                                                         'Janitorial attendance can be recorded twice a day: morning 5:00–7:00 AM and afternoon 5:00–9:00 PM. One entry per window.',
                                                         'Photo mode starts and ends janitorial duty using live timestamped before and after area photos — no code required.',
-                                                        'Supervisor code is optional and only available while your janitorial leader is physically present showing a code; area photos are still required before clock-out.',
+                                                        'Supervisor code works any time your janitorial leader is present and showing a code. Area photos are still required before clock-out. Photo attendance stays in the morning and afternoon windows.',
                                                         'If your leader is marked absent, record the duty under Offline Attendance with your time in and live before/after camera photos.',
                                                         'Accepted janitorial entries credit up to 4 hours from clock-in after supervisor verification.',
                                                     ]}

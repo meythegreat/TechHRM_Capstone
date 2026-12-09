@@ -2,6 +2,7 @@
 export const STUDENT_PATHS = new Set([
   'dashboard',
   'attendance',
+  'janitorial-members',
   'janitorial-code',
   'janitorial-approval',
   'year-activities',

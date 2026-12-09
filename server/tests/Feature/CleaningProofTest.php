@@ -129,6 +129,23 @@ class CleaningProofTest extends TestCase
         $this->assertNotNull($lead);
     }
 
+    public function test_janitorial_supervisor_code_works_before_the_afternoon_window(): void
+    {
+        [$lead, $member, $groupId] = $this->seedJanitorialGroup();
+        Carbon::setTestNow(Carbon::parse('2026-11-13 11:05:00'));
+
+        Sanctum::actingAs($lead);
+        $code = $this->getJson('/api/attendance/janitorial-passcode?group_id='.$groupId)
+            ->assertOk()
+            ->json('token_code');
+
+        Sanctum::actingAs($member);
+        $this->postJson('/api/attendance/secure-clock-in', [
+            'token_code' => $code,
+            'method' => 'passcode',
+        ])->assertOk();
+    }
+
     public function test_janitorial_supervisor_absence_needs_coordinator_approval(): void
     {
         [$lead, $member, $groupId] = $this->seedJanitorialGroup();

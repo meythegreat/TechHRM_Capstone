@@ -375,7 +375,7 @@ export function JanitorialGroupsDialog({ onClose }: { onClose: () => void }) {
               'The janitorial supervisor can recommend approval, deduct hours, and add notes.',
               'The immediate supervisor reviews that recommendation and has the final say. This account is separate from the department secretary. The department supervisor can approve only when an absence is reported in advance.',
               'Janitorial supervisors request their own absence here. They stay on duty until the WSPO coordinator approves it.',
-              'A janitorial leader can request extra members from Janitorial code. Those students join the group only after you approve the request here.',
+              'A janitorial leader can request extra members from Janitorial members. Those students join the group only after you approve the request here.',
             ]}
           />
 

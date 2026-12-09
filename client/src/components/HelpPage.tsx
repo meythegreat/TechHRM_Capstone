@@ -93,7 +93,7 @@ const HELP_TOPICS: HelpTopic[] = [
         ],
         tips: [
             'Department daily codes and campus activity codes do not clock janitorial duty.',
-            'The WSPO Coordinator assigns leaders and their groups. You cannot create a group from this page.',
+            'The WSPO Coordinator assigns leaders and their groups. Request extra members from Janitorial members. You cannot create a group from this page.',
             'To be absent, submit an absence request with the date and reason. Members can use a code again until the WSPO coordinator approves it.',
         ],
     },
