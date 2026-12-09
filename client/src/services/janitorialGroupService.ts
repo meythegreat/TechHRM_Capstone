@@ -19,6 +19,8 @@ export type JanitorialGroup = {
   supervisor: JanitorialStudent | null;
   immediate_supervisor?: JanitorialStudent | null;
   immediate_supervisors?: JanitorialStudent[];
+  coordinator_decides?: boolean;
+  uncovered_departments?: string[];
   members: JanitorialStudent[];
   member_count: number;
   max_members: number;
@@ -101,7 +103,7 @@ export const janitorialGroupService = {
     supervisor_user_id: number;
     member_ids: number[];
   }) {
-    const departments = payload.departments.map((name) => name.trim()).filter(Boolean).slice(0, 2);
+    const departments = payload.departments.map((name) => name.trim()).filter(Boolean).slice(0, 3);
     const body = {
       department: departments[0] || payload.department || '',
       departments,

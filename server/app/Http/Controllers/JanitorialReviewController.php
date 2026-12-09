@@ -57,27 +57,32 @@ class JanitorialReviewController extends Controller
         $actor = $request->user()->loadMissing('profile');
         $groups = JanitorialGroup::query()->with('immediateSupervisor:id,name')->get();
         $mine = $groups->filter(fn (JanitorialGroup $group) => JanitorialApproval::isImmediateSupervisor($actor, $group));
+        $standIn = $groups->filter(fn (JanitorialGroup $group) => JanitorialApproval::isCoordinatorFinal($actor, $group));
         $cover = $groups->filter(function (JanitorialGroup $group) use ($actor) {
             return ! JanitorialApproval::isImmediateSupervisor($actor, $group)
+                && ! JanitorialApproval::isCoordinatorFinal($actor, $group)
                 && JanitorialApproval::overseesDepartment($actor, $group);
         });
 
         $reports = $mine->isNotEmpty() ? $this->upcomingAbsences((int) $actor->id) : [];
         $absences = array_column($reports, 'date');
 
-        if ($mine->isEmpty() && $cover->isEmpty()) {
+        if ($mine->isEmpty() && $standIn->isEmpty() && $cover->isEmpty()) {
             return response()->json([
                 'entries' => [],
                 'requests' => [],
                 'is_immediate_supervisor' => false,
+                'coordinator_stands_in' => false,
                 'absences' => [],
                 'reports' => [],
             ]);
         }
 
         $mineIds = $mine->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $standInIds = $standIn->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $reviewIds = array_values(array_unique(array_merge($mineIds, $standInIds)));
         $coverIds = $cover->pluck('id')->map(fn ($id) => (int) $id)->all();
-        $candidateIds = array_values(array_unique(array_merge($mineIds, $coverIds)));
+        $candidateIds = array_values(array_unique(array_merge($reviewIds, $coverIds)));
 
         $entries = Attendance::query()
             ->with([
@@ -88,13 +93,13 @@ class JanitorialReviewController extends Controller
             ->orderByDesc('id')
             ->limit(80)
             ->get()
-            ->filter(function (Attendance $row) use ($actor, $mineIds, $coverIds) {
-                return $this->visibleToFinalReviewer($row, $actor, $mineIds, $coverIds);
+            ->filter(function (Attendance $row) use ($actor, $reviewIds, $coverIds) {
+                return $this->visibleToFinalReviewer($row, $actor, $reviewIds, $coverIds);
             })
             ->take(40)
-            ->map(function (Attendance $row) use ($actor, $mineIds) {
+            ->map(function (Attendance $row) use ($reviewIds) {
                 $presented = $this->present($row);
-                $presented['decision_role'] = in_array((int) $row->janitorial_group_id, $mineIds, true)
+                $presented['decision_role'] = in_array((int) $row->janitorial_group_id, $reviewIds, true)
                     ? 'immediate'
                     : 'cover';
 
@@ -114,14 +119,14 @@ class JanitorialReviewController extends Controller
             ->orderByDesc('id')
             ->limit(40)
             ->get()
-            ->filter(function (ManualAttendanceRequest $row) use ($actor, $mineIds, $coverIds) {
-                return $this->offlineVisible($row, $actor, $mineIds, $coverIds);
+            ->filter(function (ManualAttendanceRequest $row) use ($actor, $reviewIds, $coverIds) {
+                return $this->offlineVisible($row, $actor, $reviewIds, $coverIds);
             })
             ->take(20)
-            ->map(function (ManualAttendanceRequest $row) use ($mineIds) {
+            ->map(function (ManualAttendanceRequest $row) use ($reviewIds) {
                 $groupId = (int) ($row->shifts->first()?->janitorial_group_id ?? 0);
 
-                return $this->presentOffline($row, in_array($groupId, $mineIds, true) ? 'immediate' : 'cover');
+                return $this->presentOffline($row, in_array($groupId, $reviewIds, true) ? 'immediate' : 'cover');
             })
             ->values();
 
@@ -129,6 +134,7 @@ class JanitorialReviewController extends Controller
             'entries' => $entries,
             'requests' => $requests,
             'is_immediate_supervisor' => $mine->isNotEmpty(),
+            'coordinator_stands_in' => $standIn->isNotEmpty(),
             'absences' => $absences,
             'reports' => $reports,
         ]);
@@ -234,7 +240,7 @@ class JanitorialReviewController extends Controller
         if (! JanitorialApproval::isJanitorialSupervisor($user, $group)) {
             return response()->json(['message' => 'Choose one of the areas assigned to you.'], 403);
         }
-        if ($group->immediateSupervisorIds() === []) {
+        if ($group->immediateSupervisorIds() === [] && ! JanitorialApproval::coordinatorDecides($group)) {
             return response()->json(['message' => 'This group has no immediate supervisor yet, so supervising hours cannot be submitted.'], 422);
         }
         if (! \App\Models\JanitorialLeader::isOnDuty((int) $user->id)) {
@@ -305,7 +311,7 @@ class JanitorialReviewController extends Controller
             'cleaning_before_captured_at' => $capturedAt,
         ]);
 
-        JanitorialApproval::notifyImmediates(
+        JanitorialApproval::notifyFinalReviewers(
             $group,
             'Janitorial supervising photo',
             $user->name.' submitted an on-the-spot photo at '.$group->area.'. Accept it to record '.DutyHours::JANITORIAL_FIXED_HOURS.' supervising hours.',
@@ -333,7 +339,8 @@ class JanitorialReviewController extends Controller
         $isLeader = JanitorialApproval::isJanitorialSupervisor($actor, $group)
             && (int) $attendance->user_id !== (int) $actor->id
             && ! $attendance->janitorial_supervision;
-        $isImmediate = JanitorialApproval::isImmediateSupervisor($actor, $group);
+        $isImmediate = JanitorialApproval::isImmediateSupervisor($actor, $group)
+            || JanitorialApproval::isCoordinatorFinal($actor, $group);
         $dutyDate = Carbon::parse($attendance->time_in ?? now());
         $onBehalf = ! $isImmediate && JanitorialApproval::canCover($actor, $group, $dutyDate);
 
@@ -406,7 +413,7 @@ class JanitorialReviewController extends Controller
             $remarks !== '' ? [['label' => 'Remarks', 'value' => $remarks]] : [],
         );
 
-        JanitorialApproval::notifyImmediates(
+        JanitorialApproval::notifyFinalReviewers(
             $group,
             'Janitorial decision needs your final say',
             $actor->name.' '.($approved ? 'approved' : 'declined').' a '.$when.' janitorial entry'
@@ -439,7 +446,7 @@ class JanitorialReviewController extends Controller
         if (! JanitorialApproval::awaitingFinal((string) $attendance->status)) {
             return response()->json(['message' => 'The janitorial supervisor must record a decision before you can give the final say.'], 422);
         }
-        if ($group->immediateSupervisorIds() === []) {
+        if ($group->immediateSupervisorIds() === [] && ! JanitorialApproval::coordinatorDecides($group)) {
             return response()->json(['message' => 'Assign an immediate supervisor before this entry can be confirmed.'], 422);
         }
 
@@ -459,7 +466,9 @@ class JanitorialReviewController extends Controller
         $when = Carbon::parse($attendance->time_in)->timezone(config('app.timezone'))->format('M j');
         $who = $onBehalf
             ? 'The department dean or person-in-charge'
-            : 'The immediate supervisor';
+            : (JanitorialApproval::isCoordinatorFinal($actor, $group) && ! JanitorialApproval::isImmediateSupervisor($actor, $group)
+                ? 'The WSPO coordinator'
+                : 'The immediate supervisor');
 
         if ($decision === 'rejected') {
             $update = [
@@ -713,6 +722,7 @@ class JanitorialReviewController extends Controller
             'immediate_supervisor_name' => collect([
                 $row->janitorialGroup?->immediateSupervisor?->name,
                 $row->janitorialGroup?->secondaryImmediateSupervisor?->name,
+                $row->janitorialGroup?->tertiaryImmediateSupervisor?->name,
             ])->filter()->unique()->implode(', ') ?: null,
             'final_on_behalf' => (bool) $row->janitorial_final_on_behalf,
         ];

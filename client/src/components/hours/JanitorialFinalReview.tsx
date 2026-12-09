@@ -97,6 +97,7 @@ export function JanitorialFinalReview() {
   const [extraDates, setExtraDates] = useState<string[]>(['', '']);
   const [absenceReason, setAbsenceReason] = useState('');
   const [isImmediate, setIsImmediate] = useState(false);
+  const [standsIn, setStandsIn] = useState(false);
   const [loading, setLoading] = useState(true);
   const [hidden, setHidden] = useState(false);
   const [error, setError] = useState('');
@@ -111,6 +112,7 @@ export function JanitorialFinalReview() {
         const nextEntries = Array.isArray(response.data?.entries) ? response.data.entries : [];
         const nextRequests = Array.isArray(response.data?.requests) ? response.data.requests : [];
         const immediate = Boolean(response.data?.is_immediate_supervisor);
+        const coordinatorStandsIn = Boolean(response.data?.coordinator_stands_in);
         setEntries(nextEntries);
         setRequests(nextRequests);
         const reports = Array.isArray(response.data?.reports)
@@ -118,7 +120,8 @@ export function JanitorialFinalReview() {
           : (Array.isArray(response.data?.absences) ? response.data.absences.map((date: string) => ({ date, reason: '' })) : []);
         setAbsences(reports);
         setIsImmediate(immediate);
-        setHidden(!immediate && nextEntries.length === 0 && nextRequests.length === 0);
+        setStandsIn(coordinatorStandsIn);
+        setHidden(!immediate && !coordinatorStandsIn && nextEntries.length === 0 && nextRequests.length === 0);
         setError('');
       })
       .catch((err) => setError(apiError(err, 'Could not load janitorial decisions.')))
@@ -187,7 +190,7 @@ export function JanitorialFinalReview() {
     }
   };
 
-  if (hidden || (loading && entries.length === 0 && !isImmediate)) {
+  if (hidden || (loading && entries.length === 0 && !isImmediate && !standsIn)) {
     return loading ? null : null;
   }
 

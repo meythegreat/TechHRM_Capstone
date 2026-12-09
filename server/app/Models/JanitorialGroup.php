@@ -15,6 +15,9 @@ class JanitorialGroup extends Model
     /** Members on one janitorial group. */
     public const MAX_MEMBERS = 6;
 
+    /** Department areas one janitorial group may cover. */
+    public const MAX_DEPARTMENTS = 3;
+
     protected $fillable = [
         'department',
         'departments',
@@ -23,6 +26,7 @@ class JanitorialGroup extends Model
         'supervisor_user_id',
         'immediate_supervisor_user_id',
         'secondary_immediate_supervisor_user_id',
+        'tertiary_immediate_supervisor_user_id',
     ];
 
     protected function casts(): array
@@ -47,6 +51,11 @@ class JanitorialGroup extends Model
         return $this->belongsTo(User::class, 'secondary_immediate_supervisor_user_id');
     }
 
+    public function tertiaryImmediateSupervisor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'tertiary_immediate_supervisor_user_id');
+    }
+
     /**
      * @return list<string>
      */
@@ -62,7 +71,7 @@ class JanitorialGroup extends Model
                 }
             }
             if ($names !== []) {
-                return array_slice($names, 0, 2);
+                return array_slice($names, 0, self::MAX_DEPARTMENTS);
             }
         }
 
@@ -84,6 +93,7 @@ class JanitorialGroup extends Model
         return array_values(array_unique(array_filter([
             (int) ($this->immediate_supervisor_user_id ?? 0),
             (int) ($this->secondary_immediate_supervisor_user_id ?? 0),
+            (int) ($this->tertiary_immediate_supervisor_user_id ?? 0),
         ])));
     }
 
@@ -91,7 +101,8 @@ class JanitorialGroup extends Model
     {
         return $query->where(function (Builder $rows) use ($userId) {
             $rows->where('immediate_supervisor_user_id', $userId)
-                ->orWhere('secondary_immediate_supervisor_user_id', $userId);
+                ->orWhere('secondary_immediate_supervisor_user_id', $userId)
+                ->orWhere('tertiary_immediate_supervisor_user_id', $userId);
         });
     }
 

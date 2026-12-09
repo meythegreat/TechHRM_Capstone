@@ -75,6 +75,64 @@ class JanitorialApproval
         }
     }
 
+    /**
+     * Immediate supervisors are notified, and the WSPO coordinator is notified
+     * when a department on the group has no immediate supervisor account.
+     */
+    public static function notifyFinalReviewers(JanitorialGroup $group, string $title, string $message): void
+    {
+        self::notifyImmediates($group, $title, $message);
+        if (! self::coordinatorDecides($group)) {
+            return;
+        }
+
+        $accounts = app(UserController::class);
+        $notified = array_flip($group->immediateSupervisorIds());
+        User::query()
+            ->with('profile')
+            ->where('role', 'WSPO Staff')
+            ->get()
+            ->filter(fn (User $user) => $accounts->canManageJanitorialGroups($user))
+            ->each(function (User $user) use ($title, $message, $notified) {
+                if (isset($notified[$user->id])) {
+                    return;
+                }
+                Notification::create([
+                    'user_id' => $user->id,
+                    'title' => $title,
+                    'message' => $message,
+                ]);
+            });
+    }
+
+    public static function isCoordinatorFinal(User $user, JanitorialGroup $group): bool
+    {
+        return app(UserController::class)->canManageJanitorialGroups($user)
+            && self::coordinatorDecides($group);
+    }
+
+    public static function coordinatorDecides(JanitorialGroup $group): bool
+    {
+        return self::uncoveredDepartments($group) !== [];
+    }
+
+    /**
+     * Departments on this group that have no Immediate Supervisor account.
+     *
+     * @return list<string>
+     */
+    public static function uncoveredDepartments(JanitorialGroup $group): array
+    {
+        $missing = [];
+        foreach ($group->departmentList() as $department) {
+            if (self::findImmediateSupervisor($department) === null) {
+                $missing[] = $department;
+            }
+        }
+
+        return $missing;
+    }
+
     public static function isJanitorialSupervisor(User $user, JanitorialGroup $group): bool
     {
         return $user->role === 'Student'
@@ -95,8 +153,10 @@ class JanitorialApproval
 
     /**
      * The one Immediate Supervisor account assigned to this department.
+     * Null when that department has no such account. The WSPO coordinator
+     * gives the final say for those departments.
      */
-    public static function resolveImmediateSupervisor(string $department): User
+    public static function findImmediateSupervisor(string $department): ?User
     {
         $department = trim($department);
         if ($department === '') {
@@ -115,15 +175,21 @@ class JanitorialApproval
             })
             ->values();
 
-        if ($matches->isEmpty()) {
-            abort(422, 'No immediate supervisor is assigned to '.$department.'. Create that account first. It is separate from the department secretary.');
-        }
-
         if ($matches->count() > 1) {
             abort(422, $department.' has more than one immediate supervisor. Keep one account for that department.');
         }
 
         return $matches->first();
+    }
+
+    public static function resolveImmediateSupervisor(string $department): User
+    {
+        $immediate = self::findImmediateSupervisor($department);
+        if ($immediate === null) {
+            abort(422, 'No immediate supervisor is assigned to '.$department.'. Create that account first. It is separate from the department secretary.');
+        }
+
+        return $immediate;
     }
 
     public static function immediateSupervisorAbsentOn(int $userId, Carbon $date): bool

@@ -656,12 +656,13 @@ class ManualAttendanceRequestController extends Controller
         if (! $group) {
             return response()->json(['message' => 'This offline request is not tied to a janitorial group.'], 422);
         }
-        if ($group->immediateSupervisorIds() === []) {
+        if ($group->immediateSupervisorIds() === [] && ! JanitorialApproval::coordinatorDecides($group)) {
             return response()->json(['message' => 'This janitorial group needs an immediate supervisor before it can be reviewed.'], 422);
         }
 
         $isLeader = JanitorialApproval::isJanitorialSupervisor($reviewer, $group);
-        $isImmediate = JanitorialApproval::isImmediateSupervisor($reviewer, $group);
+        $isImmediate = JanitorialApproval::isImmediateSupervisor($reviewer, $group)
+            || JanitorialApproval::isCoordinatorFinal($reviewer, $group);
 
         if ($manualAttendanceRequest->isPending()) {
             if (! $isLeader) {
@@ -746,7 +747,7 @@ class ManualAttendanceRequestController extends Controller
             $leaderMessage,
         );
         if ($group) {
-            JanitorialApproval::notifyImmediates(
+            JanitorialApproval::notifyFinalReviewers(
                 $group,
                 'Janitorial offline request needs your final say',
                 $reviewer->name.' '.($approved ? 'approved' : 'declined').' an offline janitorial request. You have the final say.',

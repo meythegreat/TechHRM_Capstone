@@ -167,12 +167,13 @@ class AttendanceDutyFeaturesTest extends TestCase
         $wspo = $this->makeUser('WSPO Staff', 'WSPO Coordinator', 'WSPO Coord');
         $libraryImmediate = $this->makeUser('Immediate Supervisor', 'Library', 'Lib Secretary');
         $clinicImmediate = $this->makeUser('Immediate Supervisor', 'Clinic', 'Clinic Secretary');
+        $registrarImmediate = $this->makeUser('Immediate Supervisor', 'Registrar', 'Reg Secretary');
         $lead = $this->makeUser('Student', 'Library', 'Lib Lead');
         $member = $this->makeUser('Student', 'Library', 'Lib Member');
 
         Sanctum::actingAs($wspo);
         $this->postJson('/api/attendance/janitorial-groups', [
-            'departments' => ['Library', 'Clinic'],
+            'departments' => ['Library', 'Clinic', 'Registrar'],
             'name' => 'Hall crew',
             'area' => 'Main hall',
             'supervisor_user_id' => $lead->id,
@@ -180,17 +181,44 @@ class AttendanceDutyFeaturesTest extends TestCase
         ])->assertCreated()
             ->assertJsonPath('group.departments.0', 'Library')
             ->assertJsonPath('group.departments.1', 'Clinic')
-            ->assertJsonPath('group.department', 'Library, Clinic')
+            ->assertJsonPath('group.departments.2', 'Registrar')
+            ->assertJsonPath('group.department', 'Library, Clinic, Registrar')
             ->assertJsonPath('group.immediate_supervisor.id', $libraryImmediate->id)
-            ->assertJsonPath('group.immediate_supervisors.1.id', $clinicImmediate->id);
+            ->assertJsonPath('group.immediate_supervisors.1.id', $clinicImmediate->id)
+            ->assertJsonPath('group.immediate_supervisors.2.id', $registrarImmediate->id);
 
         $this->postJson('/api/attendance/janitorial-groups', [
-            'departments' => ['Library', 'Clinic', 'Registrar'],
+            'departments' => ['Library', 'Clinic', 'Registrar', 'Guidance'],
             'name' => 'Too many',
             'area' => 'Lobby',
             'supervisor_user_id' => $lead->id,
             'member_ids' => [$member->id],
         ])->assertStatus(422);
+    }
+
+    public function test_department_without_immediate_supervisor_is_decided_by_the_wspo_coordinator(): void
+    {
+        $wspo = $this->makeUser('WSPO Staff', 'WSPO Coordinator', 'WSPO Coord');
+        $libraryImmediate = $this->makeUser('Immediate Supervisor', 'Library', 'Lib Secretary');
+        $lead = $this->makeUser('Student', 'Registrar', 'Reg Lead');
+        $member = $this->makeUser('Student', 'Registrar', 'Reg Member');
+
+        Sanctum::actingAs($wspo);
+        $this->postJson('/api/attendance/janitorial-groups', [
+            'departments' => ['Registrar', 'Library'],
+            'name' => 'Counter',
+            'area' => 'Registrar counter',
+            'supervisor_user_id' => $lead->id,
+            'member_ids' => [$member->id],
+        ])->assertCreated()
+            ->assertJsonPath('group.coordinator_decides', true)
+            ->assertJsonPath('group.uncovered_departments.0', 'Registrar')
+            ->assertJsonPath('group.immediate_supervisor.id', $libraryImmediate->id);
+
+        $this->getJson('/api/attendance/janitorial-final-reviews')
+            ->assertOk()
+            ->assertJsonPath('coordinator_stands_in', true)
+            ->assertJsonPath('is_immediate_supervisor', false);
     }
 
     public function test_janitorial_offline_request_credits_janitorial_type(): void
@@ -969,6 +997,7 @@ class AttendanceDutyFeaturesTest extends TestCase
             $table->foreignId('supervisor_user_id')->constrained('users')->cascadeOnDelete();
             $table->unsignedBigInteger('immediate_supervisor_user_id')->nullable();
             $table->unsignedBigInteger('secondary_immediate_supervisor_user_id')->nullable();
+            $table->unsignedBigInteger('tertiary_immediate_supervisor_user_id')->nullable();
             $table->json('departments')->nullable();
             $table->timestamps();
         });

@@ -332,7 +332,7 @@ const AdminDashboard = () => {
 
             <BulletinBoard />
 
-            {(userRole === 'Supervisor' || isImmediateSupervisor) && (
+            {(userRole === 'Supervisor' || isImmediateSupervisor || isWspo) && (
                 <JanitorialFinalReview />
             )}
 

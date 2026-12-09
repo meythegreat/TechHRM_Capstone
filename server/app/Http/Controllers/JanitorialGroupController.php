@@ -26,6 +26,7 @@ class JanitorialGroupController extends Controller
                 'supervisor.profile:id,user_id,student_id_number,year_level,assigned_office',
                 'immediateSupervisor.profile:id,user_id,student_id_number,year_level,assigned_office',
                 'secondaryImmediateSupervisor.profile:id,user_id,student_id_number,year_level,assigned_office',
+                'tertiaryImmediateSupervisor.profile:id,user_id,student_id_number,year_level,assigned_office',
                 'members.profile:id,user_id,student_id_number,year_level,assigned_office',
             ])
             ->orderBy('area')
@@ -57,6 +58,7 @@ class JanitorialGroupController extends Controller
                     $builder->where('supervisor_user_id', $actor->id)
                         ->orWhere('immediate_supervisor_user_id', $actor->id)
                         ->orWhere('secondary_immediate_supervisor_user_id', $actor->id)
+                        ->orWhere('tertiary_immediate_supervisor_user_id', $actor->id)
                         ->orWhereHas('members', fn ($members) => $members->where('users.id', $actor->id));
                 });
             }
@@ -263,6 +265,7 @@ class JanitorialGroupController extends Controller
                 'supervisor_user_id' => $payload['supervisor_user_id'],
                 'immediate_supervisor_user_id' => $payload['immediate_supervisor_user_id'],
                 'secondary_immediate_supervisor_user_id' => $payload['secondary_immediate_supervisor_user_id'],
+                'tertiary_immediate_supervisor_user_id' => $payload['tertiary_immediate_supervisor_user_id'],
             ]);
             $group->members()->sync($payload['member_ids']);
 
@@ -290,6 +293,7 @@ class JanitorialGroupController extends Controller
                 'supervisor_user_id' => $payload['supervisor_user_id'],
                 'immediate_supervisor_user_id' => $payload['immediate_supervisor_user_id'],
                 'secondary_immediate_supervisor_user_id' => $payload['secondary_immediate_supervisor_user_id'],
+                'tertiary_immediate_supervisor_user_id' => $payload['tertiary_immediate_supervisor_user_id'],
             ]);
             $janitorialGroup->members()->sync($payload['member_ids']);
         });
@@ -336,13 +340,13 @@ class JanitorialGroupController extends Controller
     }
 
     /**
-     * @return array{department: string, departments: list<string>, name: string, area: string, supervisor_user_id: int, immediate_supervisor_user_id: int, secondary_immediate_supervisor_user_id: int|null, member_ids: list<int>}
+     * @return array{department: string, departments: list<string>, name: string, area: string, supervisor_user_id: int, immediate_supervisor_user_id: int|null, secondary_immediate_supervisor_user_id: int|null, tertiary_immediate_supervisor_user_id: int|null, member_ids: list<int>}
      */
     private function validatedPayload(Request $request, ?JanitorialGroup $existing = null): array
     {
         $validated = $request->validate([
             'department' => 'nullable|string|max:120',
-            'departments' => 'nullable|array|max:2',
+            'departments' => 'nullable|array|max:'.JanitorialGroup::MAX_DEPARTMENTS,
             'departments.*' => 'string|max:120',
             'name' => 'nullable|string|max:80',
             'area' => 'required|string|max:120',
@@ -399,8 +403,8 @@ class JanitorialGroupController extends Controller
         if ($departments->isEmpty()) {
             abort(422, 'Select the department area for this janitorial group.');
         }
-        if ($departments->count() > 2) {
-            abort(422, 'A janitorial group can cover at most 2 departments.');
+        if ($departments->count() > JanitorialGroup::MAX_DEPARTMENTS) {
+            abort(422, 'A janitorial group can cover at most '.JanitorialGroup::MAX_DEPARTMENTS.' departments.');
         }
 
         $otherGroups = JanitorialGroup::query()
@@ -431,13 +435,16 @@ class JanitorialGroupController extends Controller
 
         $resolved = [];
         foreach ($departments as $department) {
-            $immediate = JanitorialApproval::resolveImmediateSupervisor($department);
-            $resolved[(int) $immediate->id] = $immediate;
+            $immediate = JanitorialApproval::findImmediateSupervisor($department);
+            if ($immediate) {
+                $resolved[(int) $immediate->id] = $immediate;
+            }
         }
         $resolvedIds = array_keys($resolved);
         if ($immediateId > 0 && ! in_array($immediateId, $resolvedIds, true)) {
-            $first = $resolved[$resolvedIds[0]];
-            abort(422, 'The immediate supervisor comes from the department area. '.$first->name.' covers '.$departments->first().'.');
+            $first = $resolved[$resolvedIds[0]] ?? null;
+            $covered = $first ? $first->name.' covers '.$departments->first().'.' : 'The WSPO coordinator gives the final say when a department has no immediate supervisor account.';
+            abort(422, 'The immediate supervisor comes from the department area. '.$covered);
         }
         foreach ($resolved as $immediate) {
             $resolvedId = (int) $immediate->id;
@@ -461,8 +468,9 @@ class JanitorialGroupController extends Controller
                 abort(422, $immediate->name.' is already a member of a janitorial group.');
             }
         }
-        $immediateId = $resolvedIds[0];
+        $immediateId = $resolvedIds[0] ?? null;
         $secondaryImmediateId = $resolvedIds[1] ?? null;
+        $tertiaryImmediateId = $resolvedIds[2] ?? null;
 
         if (Schema::hasTable('janitorial_leaders') && $memberIds !== []) {
             $leaderMember = JanitorialLeader::query()->whereIn('user_id', $memberIds)->first();
@@ -496,6 +504,7 @@ class JanitorialGroupController extends Controller
             'supervisor_user_id' => $supervisorId,
             'immediate_supervisor_user_id' => $immediateId,
             'secondary_immediate_supervisor_user_id' => $secondaryImmediateId,
+            'tertiary_immediate_supervisor_user_id' => $tertiaryImmediateId,
             'member_ids' => $memberIds,
         ];
     }
@@ -560,10 +569,10 @@ class JanitorialGroupController extends Controller
 
     private function present(JanitorialGroup $group): array
     {
-        $group->loadMissing(['supervisor.profile', 'immediateSupervisor.profile', 'secondaryImmediateSupervisor.profile', 'members.profile']);
+        $group->loadMissing(['supervisor.profile', 'immediateSupervisor.profile', 'secondaryImmediateSupervisor.profile', 'tertiaryImmediateSupervisor.profile', 'members.profile']);
         $supervisor = $group->supervisor;
         $immediate = $group->immediateSupervisor;
-        $immediates = collect([$group->immediateSupervisor, $group->secondaryImmediateSupervisor])
+        $immediates = collect([$group->immediateSupervisor, $group->secondaryImmediateSupervisor, $group->tertiaryImmediateSupervisor])
             ->filter()
             ->unique(fn (User $person) => (int) $person->id)
             ->values()
@@ -582,6 +591,8 @@ class JanitorialGroupController extends Controller
             'supervisor' => $supervisor ? $this->studentPayload($supervisor) : null,
             'immediate_supervisor' => $immediate ? $this->studentPayload($immediate) : null,
             'immediate_supervisors' => $immediates,
+            'coordinator_decides' => JanitorialApproval::coordinatorDecides($group),
+            'uncovered_departments' => JanitorialApproval::uncoveredDepartments($group),
             'members' => $members,
             'member_count' => $members->count(),
             'max_members' => JanitorialGroup::MAX_MEMBERS,
