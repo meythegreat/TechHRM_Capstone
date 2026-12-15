@@ -8,6 +8,7 @@ interface GuestHeaderProps {
     backLabel?: string;
     extra?: ReactNode;
     primary?: ReactNode;
+    tone?: 'default' | 'onPhoto';
 }
 
 export function GuestBackdrop() {
@@ -26,15 +27,20 @@ export function GuestBackdrop() {
     );
 }
 
-export function GuestHeader({ onBack, backLabel = 'Back', extra, primary }: GuestHeaderProps) {
+export function GuestHeader({ onBack, backLabel = 'Back', extra, primary, tone = 'default' }: GuestHeaderProps) {
+    const onPhoto = tone === 'onPhoto';
     return (
         <header className="relative z-20">
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
                 <div className="flex min-w-0 items-center gap-3">
-                    <img src="/logo.jpg" alt="" className="h-10 w-10 shrink-0 rounded-full object-cover shadow-sm" />
+                    <img
+                        src="/logo.jpg"
+                        alt=""
+                        className={`h-10 w-10 shrink-0 rounded-full object-cover shadow-sm ${onPhoto ? 'ring-2 ring-white/70' : ''}`}
+                    />
                     <div className="min-w-0">
-                        <p className="text-base font-semibold tracking-tight text-slate-900">WoSPIS</p>
-                        <p className="truncate text-xs text-slate-500">{CAMPUS_LETTERHEAD.universityNamePlain}</p>
+                        <p className={`text-base font-semibold tracking-tight ${onPhoto ? 'text-white' : 'text-slate-900'}`}>WoSPIS</p>
+                        <p className={`truncate text-xs ${onPhoto ? 'text-slate-200' : 'text-slate-500'}`}>{CAMPUS_LETTERHEAD.universityNamePlain}</p>
                     </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -44,7 +50,11 @@ export function GuestHeader({ onBack, backLabel = 'Back', extra, primary }: Gues
                         <button
                             type="button"
                             onClick={onBack}
-                            className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-white hover:text-slate-900"
+                            className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold transition-colors ${
+                                onPhoto
+                                    ? 'text-white hover:bg-white/15 hover:text-white'
+                                    : 'text-slate-600 hover:bg-white hover:text-slate-900'
+                            }`}
                         >
                             <ArrowLeft className="h-4 w-4" />
                             {backLabel}
@@ -57,10 +67,11 @@ export function GuestHeader({ onBack, backLabel = 'Back', extra, primary }: Gues
     );
 }
 
-export function GuestFooter() {
+export function GuestFooter({ tone = 'default' }: { tone?: 'default' | 'onPhoto' }) {
+    const onPhoto = tone === 'onPhoto';
     return (
-        <footer className="relative z-10 mt-auto border-t border-slate-200/80">
-            <div className="mx-auto flex max-w-6xl flex-col gap-1 px-5 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <footer className={`relative z-10 mt-auto border-t ${onPhoto ? 'border-white/20' : 'border-slate-200/80'}`}>
+            <div className={`mx-auto flex max-w-6xl flex-col gap-1 px-5 py-6 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-8 ${onPhoto ? 'text-slate-200' : 'text-slate-500'}`}>
                 <p>© {new Date().getFullYear()} {CAMPUS_LETTERHEAD.universityNamePlain}</p>
                 <p>{CAMPUS_LETTERHEAD.phoneWeb}</p>
             </div>

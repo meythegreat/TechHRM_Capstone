@@ -112,6 +112,31 @@
   html.dark .bg-white\/60 { background-color: rgb(20 28 46 / 0.72); }
   html.dark .bg-white\/50 { background-color: rgb(20 28 46 / 0.62); }
 
+  /* Login keeps a bright sheet in light mode. Dark mode uses a glass sheet
+     so remapped light text stays readable over the group photo. */
+  html.dark .login-card {
+    background-color: rgb(15 23 42 / 0.82);
+    border-color: rgb(255 255 255 / 0.16);
+    box-shadow: 0 24px 50px rgb(0 0 0 / 0.35);
+  }
+
+  html.dark .login-field {
+    background-color: rgb(248 250 252 / 0.14);
+    border-color: rgb(255 255 255 / 0.28);
+    color: #f8fafc;
+    box-shadow: none;
+  }
+
+  html.dark .login-field:focus {
+    background-color: rgb(248 250 252 / 0.2);
+    border-color: #818cf8;
+  }
+
+  html.dark .login-submit {
+    background-image: linear-gradient(to right, #020617, #4338ca, #2563eb);
+    color: #ffffff;
+  }
+
   /* Sidebar wordmark uses a dark gradient; flip the stops so it stays readable. */
   html.dark .from-slate-900 {
     --tw-gradient-from: #f8fafc;

@@ -17,7 +17,7 @@ import {
     KeyRound,
 } from 'lucide-react';
 import Toast from './Toast';
-import { GuestBackdrop, GuestFooter, GuestHeader, WorkStudyGraphic } from './GuestChrome';
+import { GuestFooter, GuestHeader, WorkStudyGraphic } from './GuestChrome';
 import { normalizeFilePath } from '../utils/secureFile';
 import { storeActivityAttendanceCapability } from '../utils/wspoActivityAccess';
 
@@ -247,9 +247,17 @@ const Login = ({
     const isOtpLocked = signInMethod === 'otp' && otpStep === 'code';
 
     return (
-        <div className="install-clearance relative flex min-h-screen flex-col overflow-x-hidden bg-slate-50 font-sans selection:bg-indigo-200 selection:text-indigo-900">
-            <GuestBackdrop />
-            <GuestHeader onBack={onBackToPortal} />
+        <div className="install-clearance relative flex min-h-screen flex-col overflow-x-hidden bg-slate-950 font-sans selection:bg-indigo-200 selection:text-indigo-900">
+            <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+                <img
+                    src="/wspo-group.jpg"
+                    alt=""
+                    className="h-full w-full object-cover object-[center_32%]"
+                />
+                <div className="absolute inset-0 bg-slate-950/18" />
+                <div className="absolute inset-0 bg-gradient-to-b from-slate-950/35 via-transparent to-slate-950/40" />
+            </div>
+            <GuestHeader onBack={onBackToPortal} tone="onPhoto" />
 
             <main className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 items-center gap-8 px-4 py-6 sm:px-8 lg:grid-cols-[minmax(300px,420px)_minmax(0,1fr)]">
                 {/* OBSIDIAN BRAND SHOWCASE PANEL */}
@@ -257,7 +265,7 @@ const Login = ({
                     initial={reduceMotion ? false : { opacity: 0, x: -16 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ duration: reduceMotion ? 0 : 0.45, ease }}
-                    className="relative order-last mx-auto w-full max-w-md overflow-hidden rounded-[2rem] border border-slate-800 bg-slate-950 p-6 text-white shadow-2xl shadow-slate-900/20 sm:p-8 lg:order-none lg:mx-0 lg:max-w-none"
+                    className="relative order-last mx-auto w-full max-w-md overflow-hidden rounded-[2rem] border border-white/20 bg-slate-950/25 p-6 text-white shadow-2xl shadow-slate-900/20 backdrop-blur-md sm:p-8 lg:order-none lg:mx-0 lg:max-w-none"
                 >
                     <div
                         className="pointer-events-none absolute inset-0 opacity-20"
@@ -303,7 +311,7 @@ const Login = ({
                     variants={formVariants}
                     initial="hidden"
                     animate="show"
-                    className="w-full max-w-md justify-self-center space-y-6 rounded-[2rem] border border-slate-200/90 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8 lg:justify-self-end"
+                    className="login-card w-full max-w-md justify-self-center space-y-6 rounded-[2rem] border border-white/80 bg-[rgba(255,255,255,0.88)] p-6 shadow-xl shadow-slate-900/10 backdrop-blur-md sm:p-8 lg:justify-self-end"
                 >
                     <motion.div variants={itemVariants}>
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-indigo-700">
@@ -375,10 +383,10 @@ const Login = ({
                                 readOnly={isOtpLocked}
                                 value={username}
                                 onChange={(e) => setUsername(e.target.value)}
-                                className={`peer block w-full appearance-none rounded-2xl border pb-3 pl-12 pt-6 text-base font-bold transition-all focus:outline-none ${
+                                className={`login-field peer block w-full appearance-none rounded-2xl border pb-3 pl-12 pt-6 text-base font-bold transition-all focus:outline-none ${
                                     isOtpLocked
-                                        ? 'border-slate-200 bg-slate-100/80 pr-20 text-slate-600'
-                                        : 'border-slate-200 bg-slate-50/70 pr-4 text-slate-900 focus:border-indigo-600 focus:bg-white focus:ring-4 focus:ring-indigo-600/10'
+                                        ? 'border-white bg-[#ffffff] pr-20 text-slate-700 shadow-sm'
+                                        : 'border-white bg-[#ffffff] pr-4 text-slate-900 shadow-sm focus:border-indigo-600 focus:bg-[#ffffff] focus:ring-4 focus:ring-indigo-600/15'
                                 }`}
                                 placeholder=" "
                             />
@@ -416,7 +424,7 @@ const Login = ({
                                         required
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
-                                        className="peer block w-full appearance-none rounded-2xl border border-slate-200 bg-slate-50/70 pb-3 pl-12 pr-14 pt-6 text-base font-bold text-slate-900 transition-all focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-600/10"
+                                        className="login-field peer block w-full appearance-none rounded-2xl border border-white bg-[#ffffff] pb-3 pl-12 pr-14 pt-6 text-base font-bold text-slate-900 shadow-sm transition-all focus:border-indigo-600 focus:bg-[#ffffff] focus:outline-none focus:ring-4 focus:ring-indigo-600/15"
                                         placeholder=" "
                                     />
                                     <label
@@ -485,7 +493,7 @@ const Login = ({
                                         pattern="[0-9]{8}"
                                         value={otpCode}
                                         onChange={(e) => handleOtpCodeChange(e.target.value)}
-                                        className="peer block w-full appearance-none rounded-2xl border border-slate-200 bg-slate-50/70 pb-3 pl-12 pr-4 pt-6 text-center font-mono text-xl font-black tracking-[0.35em] text-slate-900 transition-all focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-600/10"
+                                        className="login-field peer block w-full appearance-none rounded-2xl border border-white bg-[#ffffff] pb-3 pl-12 pr-4 pt-6 text-center font-mono text-xl font-black tracking-[0.35em] text-slate-900 shadow-sm transition-all focus:border-indigo-600 focus:bg-[#ffffff] focus:outline-none focus:ring-4 focus:ring-indigo-600/15"
                                         placeholder=" "
                                     />
                                     <label
@@ -514,7 +522,7 @@ const Login = ({
                         <button
                             type="submit"
                             disabled={isLoading}
-                            className="group mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-700 to-blue-600 py-4 text-sm font-extrabold uppercase tracking-wider text-white shadow-lg shadow-indigo-600/25 transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70"
+                            className="login-submit group mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-700 to-blue-600 py-4 text-sm font-extrabold uppercase tracking-wider text-white shadow-lg shadow-indigo-600/25 transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70"
                         >
                             {isLoading ? (
                                 <>
@@ -569,7 +577,7 @@ const Login = ({
                 </motion.div>
             </main>
 
-            <GuestFooter />
+            <GuestFooter tone="onPhoto" />
 
             {/* OBSIDIAN FORGOT PASSWORD MODAL & WELCOME OVERLAY */}
             <AnimatePresence>
