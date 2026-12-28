@@ -1,0 +1,24 @@
+# OS
+.DS_Store
+**/.DS_Store
+Thumbs.db
+
+# Local environment files
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Flutter / Dart tooling.
+# chrome-device is a local Chrome profile used by Flutter web. Committing it
+# can publish API keys, cookies, and encrypted login tokens.
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.packages
+**/build/
+**/.idea/
+**/*.iml
+
+# OpenSSL seed files
+**/.rnd
