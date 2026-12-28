@@ -1,0 +1,24 @@
+moduledependenciestarget: \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/SDKSettings.json \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Products/Debug/FlutterMacOS.framework/Headers/FlutterMacOS.h \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Products/Debug/FlutterMacOS.framework/Headers/FlutterAppDelegate.h \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/ExplicitPrecompiledModules/Cocoa-188CWZ22E3JE9OFLCLKHOF3DG.pcm \
+  /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include/module.modulemap \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/System/Library/Frameworks/Foundation.framework/Modules/module.modulemap \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/System/Library/Frameworks/AppKit.framework/Modules/module.modulemap \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/System/Library/Frameworks/Cocoa.framework/Modules/module.modulemap \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Products/Debug/FlutterMacOS.framework/Headers/FlutterAppLifecycleDelegate.h \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Products/Debug/FlutterMacOS.framework/Headers/FlutterMacros.h \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Products/Debug/FlutterMacOS.framework/Headers/FlutterBinaryMessenger.h \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Products/Debug/FlutterMacOS.framework/Headers/FlutterChannels.h \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Products/Debug/FlutterMacOS.framework/Headers/FlutterCodecs.h \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Products/Debug/FlutterMacOS.framework/Headers/FlutterDartProject.h \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Products/Debug/FlutterMacOS.framework/Headers/FlutterEngine.h \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Products/Debug/FlutterMacOS.framework/Headers/FlutterHourFormat.h \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Products/Debug/FlutterMacOS.framework/Headers/FlutterPluginRegistrarMacOS.h \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Products/Debug/FlutterMacOS.framework/Headers/FlutterPlatformViews.h \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Products/Debug/FlutterMacOS.framework/Headers/FlutterPluginMacOS.h \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Products/Debug/FlutterMacOS.framework/Headers/FlutterTexture.h \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreMedia-797BRBN85LU6T283BL0XCC2CI.pcm \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/System/Library/Frameworks/CoreMedia.framework/Modules/module.modulemap \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Products/Debug/FlutterMacOS.framework/Headers/FlutterViewController.h

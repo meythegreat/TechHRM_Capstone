@@ -1,0 +1,20 @@
+moduledependenciestarget: \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/SDKSettings.json \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation1-BTGYDRR89L0MBSPFC9UW12AEK.pcm \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/usr/include/DarwinFoundation1.modulemap \
+  /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include/module.modulemap \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreServices-CG7SCQOWNOUMHI3OVYDIWEA1R.pcm \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/usr/include/DarwinFoundation2.modulemap \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/System/Library/Frameworks/CoreFoundation.framework/Modules/module.modulemap \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/System/Library/Frameworks/CoreServices.framework/Modules/module.modulemap \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreText-49WVURI5F57GOILI06ION7SKD.pcm \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/System/Library/Frameworks/CoreGraphics.framework/Modules/module.modulemap \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/System/Library/Frameworks/CoreText.framework/Modules/module.modulemap \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/ExplicitPrecompiledModules/ColorSync-8Y76FI2TGECNE7JY8UYIE0EPE.pcm \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/System/Library/Frameworks/ColorSync.framework/Modules/module.modulemap \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/ExplicitPrecompiledModules/ImageIO-KIGEZO8ZZOX44KELWETY3GZJ.pcm \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/System/Library/Frameworks/ImageIO.framework/Modules/module.modulemap \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/ExplicitPrecompiledModules/Foundation-4263BGWMOZXPQ0SIFAOP6VD81.pcm \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/System/Library/Frameworks/Foundation.framework/Modules/module.modulemap \
+  /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/ExplicitPrecompiledModules/CUPS-C6KM19IJWXDTI0BMPXLPGRLBF.pcm \
+  /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/usr/include/cups.modulemap

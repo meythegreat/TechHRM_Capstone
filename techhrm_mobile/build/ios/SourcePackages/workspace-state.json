@@ -1,0 +1,97 @@
+{
+  "object" : {
+    "artifacts" : [
+
+    ],
+    "dependencies" : [
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "file_picker_darwin-2.2.0",
+          "kind" : "fileSystem",
+          "location" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/ios/Flutter/ephemeral/Packages/.packages/file_picker_darwin-2.2.0",
+          "name" : "file_picker_darwin"
+        },
+        "state" : {
+          "name" : "fileSystem",
+          "path" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/ios/Flutter/ephemeral/Packages/.packages/file_picker_darwin-2.2.0"
+        },
+        "subpath" : "file_picker_darwin-2.2.0"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "flutter_secure_storage_darwin-0.3.2",
+          "kind" : "fileSystem",
+          "location" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/ios/Flutter/ephemeral/Packages/.packages/flutter_secure_storage_darwin-0.3.2",
+          "name" : "flutter_secure_storage_darwin"
+        },
+        "state" : {
+          "name" : "fileSystem",
+          "path" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/ios/Flutter/ephemeral/Packages/.packages/flutter_secure_storage_darwin-0.3.2"
+        },
+        "subpath" : "flutter_secure_storage_darwin-0.3.2"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "flutterframework",
+          "kind" : "fileSystem",
+          "location" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/ios/Flutter/ephemeral/Packages/.packages/FlutterFramework",
+          "name" : "FlutterFramework"
+        },
+        "state" : {
+          "name" : "fileSystem",
+          "path" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/ios/Flutter/ephemeral/Packages/.packages/FlutterFramework"
+        },
+        "subpath" : "flutterframework"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "geolocator_apple-2.3.14",
+          "kind" : "fileSystem",
+          "location" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/ios/Flutter/ephemeral/Packages/.packages/geolocator_apple-2.3.14",
+          "name" : "geolocator_apple"
+        },
+        "state" : {
+          "name" : "fileSystem",
+          "path" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/ios/Flutter/ephemeral/Packages/.packages/geolocator_apple-2.3.14"
+        },
+        "subpath" : "geolocator_apple-2.3.14"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "mobile_scanner-7.4.2",
+          "kind" : "fileSystem",
+          "location" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/ios/Flutter/ephemeral/Packages/.packages/mobile_scanner-7.4.2",
+          "name" : "mobile_scanner"
+        },
+        "state" : {
+          "name" : "fileSystem",
+          "path" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/ios/Flutter/ephemeral/Packages/.packages/mobile_scanner-7.4.2"
+        },
+        "subpath" : "mobile_scanner-7.4.2"
+      },
+      {
+        "basedOn" : null,
+        "packageRef" : {
+          "identity" : "package_info_plus-10.2.0",
+          "kind" : "fileSystem",
+          "location" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/ios/Flutter/ephemeral/Packages/.packages/package_info_plus-10.2.0",
+          "name" : "package_info_plus"
+        },
+        "state" : {
+          "name" : "fileSystem",
+          "path" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/ios/Flutter/ephemeral/Packages/.packages/package_info_plus-10.2.0"
+        },
+        "subpath" : "package_info_plus-10.2.0"
+      }
+    ],
+    "prebuilts" : [
+
+    ]
+  },
+  "version" : 7
+}

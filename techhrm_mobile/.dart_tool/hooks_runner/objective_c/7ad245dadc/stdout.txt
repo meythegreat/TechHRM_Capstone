@@ -1,0 +1,52 @@
+Running `(cd /Users/miggywitdahoodi/.pub-cache/hosted/pub.dev/objective_c-9.4.1/; TMPDIR=/var/folders/c0/zktyf4gn6hgd888md0cmjqq40000gn/T/ CCACHE_DIR=/var/folders/c0/zktyf4gn6hgd888md0cmjqq40000gn/T/cursor-sandbox-cache/3c5371873c27a99e948c71b3eda9175d/ccache PATH=/Applications/Xcode.app/Contents/SharedFrameworks/SwiftBuild.framework/Versions/A/PlugIns/SWBBuildService.bundle/Contents/PlugIns/SWBUniversalPlatformPlugin.bundle/Contents/Frameworks/SWBUniversalPlatform.framework/Resources:/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin:/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/local/bin:/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/libexec:/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/usr/bin:/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/usr/local/bin:/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/bin:/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/local/bin:/Applications/Xcode.app/Contents/Developer/usr/bin:/Applications/Xcode.app/Contents/Developer/usr/local/bin:/opt/homebrew/opt/mysql-client/bin:/Library/Frameworks/Python.framework/Versions/3.14/bin:/Users/miggywitdahoodi/.config/herd-lite/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Applications/Cursor.app/Contents/Resources/app/node_modules/@vscode/ripgrep/bin HOME=/Users/miggywitdahoodi /opt/homebrew/share/flutter/bin/cache/dart-sdk/bin/dart --packages=/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/package_config.json /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/objective_c/7ad245dadc/hook.dill --config=/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/objective_c/7ad245dadc/input.json )`.
+INFO: 2026-10-12 19:57:39.545474: Using compiler /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang from BuildInput.cCompiler.cc.
+
+INFO: 2026-10-12 19:57:39.552257: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk -target arm64-apple-darwin -mmacos-version-min=13 -c /Users/miggywitdahoodi/.pub-cache/hosted/pub.dev/objective_c-9.4.1/src/include/dart_api_dl.c -fpic -gline-tables-only -I src -o /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/include/dart_api_dl.c.o
+
+INFO: 2026-10-12 19:57:39.556814: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk -target arm64-apple-darwin -mmacos-version-min=13 -x objective-c -fobjc-arc -c /Users/miggywitdahoodi/.pub-cache/hosted/pub.dev/objective_c-9.4.1/src/observer.m -fpic -gline-tables-only -I src -o /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/observer.m.o
+
+7:39.555844: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk -target arm64-apple-darwin -mmacos-version-min=13 -x objective-c -fobjc-arc -c /Users/miggywitdahoodi/.pub-cache/hosted/pub.dev/objective_c-9.4.1/src/input_stream_adapter.m -fpic -gline-tables-only -I src -o /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/input_stream_adapter.m.o
+INFO: 2026-10-12 19:57:39.556059: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk -target arm64-apple-darwin -mmacos-version-min=13 -x objective-c -fobjc-arc -c /Users/miggywitdahoodi/.pub-cache/hosted/pub.dev/objective_c-9.4.1/src/objective_c.m -fpic -gline-tables-only -I src -o /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/objective_c.m.o
+
+INFO: 2026-10-12 19:57:39.558031: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk -target arm64-apple-darwin -mmacos-version-min=13 -x objective-c -fobjc-arc -c /Users/miggywitdahoodi/.pub-cache/hosted/pub.dev/objective_c-9.4.1/src/objective_c_bindings_generated.m -fpic -gline-tables-only -I src -o /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/objective_c_bindings_generated.m.o
+
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk -target arm64-apple-darwin -mmacos-version-min=13 -x objective-c -fobjc-arc -c /Users/miggywitdahoodi/.pub-cache/hosted/pub.dev/objective_c-9.4.1/src/protocol.m -fpic -gline-tables-only -I src -o /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/protocol.m.o
+
+INFO: 2026-10-12 19:57:39.889621: 
+INFO: 2026-10-12 19:57:39.889793: 
+INFO: 2026-10-12 19:57:39.889982: Generated /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/observer.m.o
+
+INFO: 2026-10-12 19:57:39.893001: 
+INFO: 2026-10-12 19:57:39.893058: 
+INFO: 2026-10-12 19:57:39.893073: Generated /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/objective_c.c.o
+
+INFO: 2026-10-12 19:57:39.905920: 
+INFO: 2026-10-12 19:57:39.905981: 
+INFO: 2026-10-12 19:57:39.905997: Generated /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/include/dart_api_dl.c.o
+
+INFO: 2026-10-12 19:57:39.927657: 
+INFO: 2026-10-12 19:57:39.927728: 
+INFO: 2026-10-12 19:57:39.927748: Generated /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/protocol.m.o
+
+INFO: 2026-10-12 19:57:40.892486: 
+INFO: 2026-10-12 19:57:40.892548: 
+INFO: 2026-10-12 19:57:40.892564: Generated /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/ns_number.m.o
+
+INFO: 2026-10-12 19:57:40.911108: 
+INFO: 2026-10-12 19:57:40.911176: 
+INFO: 2026-10-12 19:57:40.911197: Generated /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/input_stream_adapter.m.o
+
+INFO: 2026-10-12 19:57:40.969397: 
+INFO: 2026-10-12 19:57:40.969458: 
+INFO: 2026-10-12 19:57:40.969478: Generated /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/objective_c.m.o
+
+INFO: 2026-10-12 19:57:41.144720: 
+INFO: 2026-10-12 19:57:41.144767: 
+INFO: 2026-10-12 19:57:41.144783: Generated /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/objective_c_bindings_generated.m.o
+
+INFO: 2026-10-12 19:57:41.145124: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -shared -Wl,-encryptable -undefined dynamic_lookup -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk -target arm64-apple-darwin -mmacos-version-min=13 /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/include/dart_api_dl.c.o /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/objective_c.c.o /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/input_stream_adapter.m.o /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/objective_c.m.o /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/observer.m.o /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/ns_number.m.o /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/protocol.m.o /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/objective_c_bindings_generated.m.o -o /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/objective_c.dylib
+
+INFO: 2026-10-12 19:57:41.198239: 
+INFO: 2026-10-12 19:57:41.198323: 
+INFO: 2026-10-12 19:57:41.198344: Generated /Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/objective_c.dylib
+

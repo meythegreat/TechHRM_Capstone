@@ -1,0 +1,49 @@
+{
+  "" : {
+    "diagnostics" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/file_picker_darwin-primary.dia",
+    "emit-module-dependencies" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/file_picker_darwin-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/file_picker_darwin-primary-emit-module.dia",
+    "pch" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/file_picker_darwin-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/file_picker_darwin-primary.swiftdeps"
+  },
+  "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/DerivedSources/resource_bundle_accessor.swift" : {
+    "const-values" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/resource_bundle_accessor.swiftconstvalues",
+    "dependencies" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/resource_bundle_accessor.d",
+    "diagnostics" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/resource_bundle_accessor.dia",
+    "index-unit-output-path" : "/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/resource_bundle_accessor.o",
+    "llvm-bc" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/resource_bundle_accessor.bc",
+    "object" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/resource_bundle_accessor.o",
+    "swift-dependencies" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/resource_bundle_accessor.swiftdeps",
+    "swiftmodule" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/resource_bundle_accessor~partial.swiftmodule"
+  },
+  "/Users/miggywitdahoodi/.pub-cache/hosted/pub.dev/file_picker_darwin-2.2.0/darwin/file_picker_darwin/Sources/file_picker_darwin/FilePickerPlugin.swift" : {
+    "const-values" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/FilePickerPlugin.swiftconstvalues",
+    "dependencies" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/FilePickerPlugin.d",
+    "diagnostics" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/FilePickerPlugin.dia",
+    "index-unit-output-path" : "/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/FilePickerPlugin.o",
+    "llvm-bc" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/FilePickerPlugin.bc",
+    "object" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/FilePickerPlugin.o",
+    "swift-dependencies" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/FilePickerPlugin.swiftdeps",
+    "swiftmodule" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/FilePickerPlugin~partial.swiftmodule"
+  },
+  "/Users/miggywitdahoodi/.pub-cache/hosted/pub.dev/file_picker_darwin-2.2.0/darwin/file_picker_darwin/Sources/file_picker_darwin/IOSFilePickerHandler.swift" : {
+    "const-values" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/IOSFilePickerHandler.swiftconstvalues",
+    "dependencies" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/IOSFilePickerHandler.d",
+    "diagnostics" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/IOSFilePickerHandler.dia",
+    "index-unit-output-path" : "/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/IOSFilePickerHandler.o",
+    "llvm-bc" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/IOSFilePickerHandler.bc",
+    "object" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/IOSFilePickerHandler.o",
+    "swift-dependencies" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/IOSFilePickerHandler.swiftdeps",
+    "swiftmodule" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/IOSFilePickerHandler~partial.swiftmodule"
+  },
+  "/Users/miggywitdahoodi/.pub-cache/hosted/pub.dev/file_picker_darwin-2.2.0/darwin/file_picker_darwin/Sources/file_picker_darwin/MacOSFilePickerHandler.swift" : {
+    "const-values" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/MacOSFilePickerHandler.swiftconstvalues",
+    "dependencies" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/MacOSFilePickerHandler.d",
+    "diagnostics" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/MacOSFilePickerHandler.dia",
+    "index-unit-output-path" : "/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/MacOSFilePickerHandler.o",
+    "llvm-bc" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/MacOSFilePickerHandler.bc",
+    "object" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/MacOSFilePickerHandler.o",
+    "swift-dependencies" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/MacOSFilePickerHandler.swiftdeps",
+    "swiftmodule" : "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/build/macos/Build/Intermediates.noindex/file_picker_darwin.build/Debug/file_picker_darwin-t.build/Objects-normal/arm64/MacOSFilePickerHandler~partial.swiftmodule"
+  }
+}

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">TechHRM deployed system architecture</title>
+  <desc id="desc">Web and mobile clients communicate through HTTPS with a Laravel API hosted on Render, which uses a relational database and supporting notification and file services.</desc>
+  <defs><marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 Z" fill="#183B5B"/></marker></defs>
+  <rect width="1600" height="900" fill="#ffffff"/>
+  <text x="800" y="80" text-anchor="middle" font-family="Arial, sans-serif" font-size="38" font-weight="700" fill="#102A43">TechHRM Deployed System Architecture</text>
+  <text x="800" y="120" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" fill="#486581">Sample figure for Chapter 4</text>
+  <g font-family="Arial, sans-serif" text-anchor="middle">
+    <rect x="95" y="250" width="300" height="230" rx="20" fill="#E8F1F8" stroke="#183B5B" stroke-width="3"/>
+    <text x="245" y="310" font-size="29" font-weight="700" fill="#102A43">Web Client</text>
+    <text x="245" y="350" font-size="21" fill="#243B53">React and TypeScript</text><text x="245" y="382" font-size="21" fill="#243B53">Browser interface</text><text x="245" y="414" font-size="21" fill="#243B53">Working student and staff views</text>
+    <rect x="95" y="560" width="300" height="180" rx="20" fill="#E7F6F0" stroke="#24735A" stroke-width="3"/>
+    <text x="245" y="620" font-size="29" font-weight="700" fill="#123C30">Mobile Client</text>
+    <text x="245" y="660" font-size="21" fill="#234E52">Flutter application</text><text x="245" y="692" font-size="21" fill="#234E52">Mobile access to role tasks</text>
+    <rect x="595" y="210" width="420" height="470" rx="24" fill="#FFF3D9" stroke="#A5610D" stroke-width="4"/>
+    <text x="805" y="280" font-size="31" font-weight="700" fill="#7C4700">Render Deployment</text>
+    <rect x="650" y="325" width="310" height="235" rx="16" fill="#ffffff" stroke="#A5610D" stroke-width="2"/>
+    <text x="805" y="380" font-size="27" font-weight="700" fill="#7C4700">Laravel REST API</text>
+    <text x="805" y="420" font-size="20" fill="#633B12">Authentication and roles</text><text x="805" y="450" font-size="20" fill="#633B12">Business rules and validation</text><text x="805" y="480" font-size="20" fill="#633B12">Application, attendance, schedules</text><text x="805" y="510" font-size="20" fill="#633B12">Hours, records, reports</text>
+    <rect x="1190" y="250" width="300" height="230" rx="20" fill="#F1EBFA" stroke="#6B46C1" stroke-width="3"/>
+    <text x="1340" y="310" font-size="29" font-weight="700" fill="#44337A">Relational Database</text>
+    <text x="1340" y="350" font-size="21" fill="#553C9A">Users and profiles</text><text x="1340" y="382" font-size="21" fill="#553C9A">Applications and schedules</text><text x="1340" y="414" font-size="21" fill="#553C9A">Attendance and records</text>
+    <rect x="1190" y="560" width="300" height="180" rx="20" fill="#FDECEC" stroke="#A61B1B" stroke-width="3"/>
+    <text x="1340" y="620" font-size="28" font-weight="700" fill="#7F1D1D">Support Services</text>
+    <text x="1340" y="660" font-size="21" fill="#7F1D1D">Secure documents</text><text x="1340" y="692" font-size="21" fill="#7F1D1D">Notifications and audit logs</text>
+  </g>
+  <g fill="none" stroke="#183B5B" stroke-width="5" marker-end="url(#arrow)">
+    <path d="M395 355 H575"/><path d="M395 650 H520 Q575 650 575 560"/><path d="M1015 355 H1170"/><path d="M1015 560 H1100 Q1170 560 1170 650"/>
+  </g>
+  <text x="480" y="335" font-family="Arial, sans-serif" font-size="18" fill="#486581">HTTPS / API requests</text>
+  <text x="1055" y="335" font-family="Arial, sans-serif" font-size="18" fill="#486581">Data access</text>
+  <text x="800" y="835" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#486581">Figure 2. Proposed client-server architecture of TechHRM with backend deployment on Render.</text>
+</svg>

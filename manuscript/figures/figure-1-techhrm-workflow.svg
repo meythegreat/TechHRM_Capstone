@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">TechHRM operational workflow</title>
+  <desc id="desc">A workflow from application and placement through scheduling, attendance and hours monitoring, review, and reporting.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 Z" fill="#183B5B"/></marker>
+  </defs>
+  <rect width="1600" height="900" fill="#ffffff"/>
+  <text x="800" y="80" text-anchor="middle" font-family="Arial, sans-serif" font-size="38" font-weight="700" fill="#102A43">TechHRM Operational Workflow</text>
+  <text x="800" y="120" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" fill="#486581">Sample figure for Chapter 4</text>
+  <g font-family="Arial, sans-serif" text-anchor="middle">
+    <g transform="translate(80 270)">
+      <rect width="250" height="170" rx="18" fill="#E8F1F8" stroke="#183B5B" stroke-width="3"/>
+      <text x="125" y="60" font-size="26" font-weight="700" fill="#102A43">1. Application</text>
+      <text x="125" y="95" font-size="19" fill="#243B53">Submit requirements</text>
+      <text x="125" y="123" font-size="19" fill="#243B53">Track application status</text>
+    </g>
+    <g transform="translate(390 270)">
+      <rect width="250" height="170" rx="18" fill="#E7F6F0" stroke="#24735A" stroke-width="3"/>
+      <text x="125" y="53" font-size="22" font-weight="700" fill="#123C30">2. Review and</text>
+      <text x="125" y="81" font-size="22" font-weight="700" fill="#123C30">Placement</text>
+      <text x="125" y="115" font-size="19" fill="#234E52">WSPO review and interview</text>
+      <text x="125" y="143" font-size="19" fill="#234E52">Office assignment</text>
+    </g>
+    <g transform="translate(700 270)">
+      <rect width="250" height="170" rx="18" fill="#FFF3D9" stroke="#A5610D" stroke-width="3"/>
+      <text x="125" y="60" font-size="26" font-weight="700" fill="#7C4700">3. Schedule</text>
+      <text x="125" y="95" font-size="19" fill="#633B12">Work and class schedules</text>
+      <text x="125" y="123" font-size="19" fill="#633B12">Schedule change requests</text>
+    </g>
+    <g transform="translate(1010 270)">
+      <rect width="250" height="170" rx="18" fill="#F1EBFA" stroke="#6B46C1" stroke-width="3"/>
+      <text x="125" y="53" font-size="22" font-weight="700" fill="#44337A">4. Attendance</text>
+      <text x="125" y="81" font-size="22" font-weight="700" fill="#44337A">and Hours</text>
+      <text x="125" y="115" font-size="19" fill="#553C9A">QR/passcode attendance</text>
+      <text x="125" y="143" font-size="19" fill="#553C9A">Rendered hours and limits</text>
+    </g>
+    <g transform="translate(670 570)">
+      <rect width="300" height="170" rx="18" fill="#FDECEC" stroke="#A61B1B" stroke-width="3"/>
+      <text x="150" y="60" font-size="26" font-weight="700" fill="#7F1D1D">5. Review and Records</text>
+      <text x="150" y="95" font-size="19" fill="#7F1D1D">Supervisor or WSPO action</text>
+      <text x="150" y="123" font-size="19" fill="#7F1D1D">Compliance and performance records</text>
+    </g>
+    <g transform="translate(1130 570)">
+      <rect width="300" height="170" rx="18" fill="#E8F1F8" stroke="#183B5B" stroke-width="3"/>
+      <text x="150" y="60" font-size="26" font-weight="700" fill="#102A43">6. Reports and Notices</text>
+      <text x="150" y="95" font-size="19" fill="#243B53">Dashboards and exports</text>
+      <text x="150" y="123" font-size="19" fill="#243B53">Role-appropriate notifications</text>
+    </g>
+  </g>
+  <g fill="none" stroke="#183B5B" stroke-width="5" marker-end="url(#arrow)">
+    <path d="M330 355 H375"/><path d="M640 355 H685"/><path d="M950 355 H995"/>
+    <path d="M1135 445 C1135 535 905 505 835 555"/><path d="M970 655 H1115"/>
+  </g>
+  <text x="800" y="835" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#486581">Figure 1. Proposed operational workflow of TechHRM.</text>
+</svg>

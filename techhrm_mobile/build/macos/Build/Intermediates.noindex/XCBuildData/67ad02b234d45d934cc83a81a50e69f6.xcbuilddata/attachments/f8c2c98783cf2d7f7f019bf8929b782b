@@ -1,0 +1,4 @@
+module package_info_plus {
+umbrella "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/macos/Flutter/ephemeral/Packages/.packages/package_info_plus-10.2.0/Sources/package_info_plus/include"
+export *
+}

@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WoSPIS — What I added · November 18–23, 2026</title>
+  <style>
+    :root {
+      --navy: #123a5c;
+      --navy-deep: #051020;
+      --gold: #2f9bff;
+      --gold-ink: #7ad7ff;
+      --ivory: #0c2438;
+      --ink: #d6e6f5;
+      --line: #1a4d7a;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--navy-deep);
+      color: var(--ink);
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    }
+    .stage { height: 100%; display: flex; flex-direction: column; }
+    .slides { flex: 1; position: relative; overflow: hidden; }
+    .slide {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background-color: #051020;
+      background-image:
+        linear-gradient(rgba(47, 155, 255, 0.09) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(47, 155, 255, 0.09) 1px, transparent 1px);
+      background-size: 48px 48px;
+      padding: 4.2vh 5vw 11vh;
+      flex-direction: column;
+    }
+    .slide:not(.dark)::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 10px;
+      background: var(--gold);
+    }
+    .slide.active { display: flex; animation: slideFade 0.45s ease; }
+    @keyframes slideFade { from { opacity: 0; } to { opacity: 1; } }
+    .kicker {
+      margin: 0 0 1.2vh;
+      font-size: clamp(18px, 2.3vh, 28px);
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold-ink);
+    }
+    h1 {
+      margin: 0 0 2.2vh;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 700;
+      font-size: clamp(40px, 5.4vh, 64px);
+      line-height: 1.08;
+      color: #f4f8ff;
+      max-width: 22ch;
+    }
+    .wide { max-width: none; }
+    p { margin: 0; }
+    .say {
+      margin-top: auto;
+      padding-top: 1.6vh;
+      font-size: clamp(20px, 2.5vh, 28px);
+      line-height: 1.3;
+      color: #f4f8ff;
+      font-weight: 650;
+    }
+    ol.points {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 1.15vh;
+      flex: 1;
+      align-content: start;
+    }
+    ol.points.two { grid-template-columns: 1fr 1fr; gap: 1.3vh 1.2vw; }
+    ol.points li {
+      display: grid;
+      grid-template-columns: 4.6vw 1fr;
+      gap: 1.1vw;
+      align-items: center;
+      background: var(--ivory);
+      border: 1px solid var(--line);
+      padding: 1.3vh 1.2vw;
+      margin: 0;
+    }
+    ol.points.two li { min-height: 0; grid-template-columns: 4.2vw 1fr; }
+    ol.points li em {
+      font-family: Georgia, serif;
+      font-style: normal;
+      font-weight: 700;
+      font-size: clamp(26px, 3.4vh, 40px);
+      color: var(--gold-ink);
+    }
+    ol.points li strong {
+      display: block;
+      font-size: clamp(20px, 2.6vh, 30px);
+      line-height: 1.15;
+      color: #f4f8ff;
+    }
+    ol.points li span {
+      display: block;
+      margin-top: 0.45vh;
+      font-size: clamp(16px, 2.05vh, 22px);
+      line-height: 1.3;
+      color: var(--ink);
+    }
+    ol.points li span i {
+      display: block;
+      margin-bottom: 0.15vh;
+      font-style: normal;
+      font-size: 0.72em;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold-ink);
+    }
+    .days {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.4vw;
+      flex: 1;
+    }
+    .day {
+      background: var(--ivory);
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--gold);
+      padding: 2.2vh 1.4vw;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2vh;
+    }
+    .day b {
+      font-family: Georgia, serif;
+      font-size: clamp(28px, 3.6vh, 42px);
+      color: #f4f8ff;
+      font-weight: 700;
+    }
+    .day p {
+      font-size: clamp(20px, 2.5vh, 28px);
+      line-height: 1.3;
+      color: var(--ink);
+    }
+    .dark { color: #fff; justify-content: space-between; }
+    .dark .kicker { color: var(--gold); }
+    .brand { display: flex; align-items: center; gap: 1.2vw; position: relative; z-index: 1; }
+    .seals { display: flex; gap: 0.7vw; }
+    .seals img {
+      width: clamp(64px, 8vh, 96px);
+      height: clamp(64px, 8vh, 96px);
+      object-fit: contain;
+      background: #fff;
+      border-radius: 50%;
+      padding: 3px;
+    }
+    .uni {
+      font-size: clamp(16px, 2vh, 22px);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 800;
+    }
+    .college { margin-top: 0.4vh; font-size: clamp(18px, 2.3vh, 26px); color: #d5e2f0; }
+    .title-block h1 {
+      color: #fff;
+      font-size: clamp(52px, 8vh, 96px);
+      max-width: 18ch;
+      margin: 0 0 1vh;
+    }
+    .full-title {
+      margin: 0;
+      max-width: 28ch;
+      font-family: Georgia, serif;
+      font-size: clamp(26px, 3.4vh, 42px);
+      line-height: 1.2;
+      color: #f3f7fb;
+    }
+    .meta {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 2vw;
+      position: relative;
+      z-index: 1;
+      padding-top: 2vh;
+      border-top: 2px solid rgba(47, 155, 255, 0.65);
+    }
+    .meta h3 {
+      margin: 0 0 0.8vh;
+      color: var(--gold);
+      font-size: clamp(14px, 1.8vh, 18px);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .meta p { font-size: clamp(20px, 2.6vh, 30px); line-height: 1.35; color: #f4f7fb; }
+    .frame {
+      position: absolute;
+      inset: 1.6vh 1.2vw;
+      border: 1px solid rgba(47, 155, 255, 0.45);
+      pointer-events: none;
+    }
+    .close {
+      background: var(--navy);
+      align-items: center;
+      justify-content: center;
+      text-align: left;
+      padding-bottom: 12vh;
+    }
+    .close h1 {
+      max-width: 18ch;
+      color: #fff;
+      font-size: clamp(48px, 7vh, 84px);
+    }
+    .close .rule { width: min(220px, 18vw); height: 8px; background: var(--gold); margin: 2vh 0 2.4vh; }
+    .close p { color: #f7f1e4; font-size: clamp(24px, 3.2vh, 38px); line-height: 1.3; max-width: 34ch; }
+    .bar {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 1.4vh 2vw;
+      background: var(--navy-deep);
+      color: #d5deea;
+      font-size: clamp(14px, 1.8vh, 18px);
+    }
+    .bar::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0;
+      height: 4px;
+      width: var(--progress, 11%);
+      background: var(--gold);
+    }
+    .dots { display: flex; gap: 8px; }
+    .dots button {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      border: 0;
+      padding: 0;
+      background: #3d5570;
+      cursor: pointer;
+    }
+    .dots button.on { background: var(--gold); }
+    .notes {
+      display: none;
+      position: fixed;
+      right: 18px;
+      bottom: 8vh;
+      width: min(460px, 36vw);
+      max-height: 40vh;
+      overflow: auto;
+      background: #06162b;
+      color: #e8eef6;
+      border-top: 4px solid var(--gold);
+      padding: 14px 16px;
+      z-index: 6;
+      font-size: 16px;
+      line-height: 1.45;
+    }
+    .notes.show { display: block; }
+    .notes h4 {
+      margin: 0 0 8px;
+      color: var(--gold);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    @media (max-height: 760px) {
+      .slide { padding-top: 3vh; }
+      ol.points.two li { min-height: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .slide.active { animation: none; }
+    }
+    @media print {
+      .bar, .notes, .frame { display: none !important; }
+      .slide { display: flex !important; position: relative; min-height: 100vh; page-break-after: always; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="slides" id="slides">
+
+      <section class="slide dark" data-notes="Say: This is what I added from November 18, after noon, through November 23. Each later slide is a feature name, then what it means.">
+        <div class="frame"></div>
+        <div class="brand">
+          <div class="seals">
+            <img src="../docs/defense/fcu.jpg" alt="Filamer Christian University" />
+            <img src="../docs/defense/FCU%20CCS%20Logo.jpg" alt="College of Computer Studies" />
+            <img src="../docs/defense/logo.jpg" alt="Work Study Program Organization" />
+          </div>
+          <div>
+            <div class="uni">Filamer Christian University, Inc.</div>
+            <div class="college">College of Computer Studies · WoSPIS</div>
+          </div>
+        </div>
+        <div class="title-block">
+          <p class="kicker">Progress report · November 18–23, 2026</p>
+          <h1>What I added</h1>
+          <p class="full-title">From the afternoon of November 18 through tonight: hours, offline use, the working system, then email, accounts, and the calendar.</p>
+        </div>
+        <div class="meta">
+          <div>
+            <h3>What this talk covers</h3>
+            <p>Every change saved since November 18 around noon, plus two items still only on my computer.</p>
+          </div>
+          <div>
+            <h3>How to move</h3>
+            <p>Arrow keys or click.<br>N shows what to say.<br>F is fullscreen.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-notes="This is only the map. Do not explain every feature here. Say the dates, then move on. Each next slide is one feature name and what it means.">
+        <p class="kicker">Since November 18, around noon</p>
+        <h1 class="wide">Four days of changes</h1>
+        <div class="days">
+          <article class="day">
+            <b>November 18 and 21</b>
+            <p>Hours Rendered can pick students or a year level. The application form shows a privacy notice. The app still opens when there is no internet.</p>
+          </article>
+          <article class="day">
+            <b>November 22 and 23</b>
+            <p>The working system was saved. People can update their own account, see duty on Gmail, and get an email when something changes. The server can handle more than one dashboard check at a time.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="slide" data-notes="Read the feature name, then What it means. Hours Rendered is where staff record hours. The privacy notice is the short statement on the application form about how the applicant’s information is used.">
+        <p class="kicker">November 18 · Evening</p>
+        <h1>Hours and the application form</h1>
+        <ol class="points">
+          <li><em>01</em><div><strong>Hours Rendered selection</strong><span><i>What it means</i>Staff can choose individual students, or a whole year level, when recording hours.</span></div></li>
+          <li><em>02</em><div><strong>Privacy notice</strong><span><i>What it means</i>The application form now shows a privacy notice before the applicant continues.</span></div></li>
+        </ol>
+      </section>
+
+      <section class="slide" data-notes="Read the feature name, then What it means. Offline means no internet. The last student dashboard stays on the device so totals do not drop to zero. Changes made offline wait on the device until the internet comes back.">
+        <p class="kicker">November 21</p>
+        <h1>Using WoSPIS with no internet</h1>
+        <ol class="points">
+          <li><em>01</em><div><strong>Saved student dashboard</strong><span><i>What it means</i>If there is no internet, the app still opens the last saved student dashboard instead of a blank screen or zero totals.</span></div></li>
+          <li><em>02</em><div><strong>Changes waiting to send</strong><span><i>What it means</i>Attendance changes made offline stay on the device and show as waiting. They go out when the connection returns.</span></div></li>
+        </ol>
+      </section>
+
+      <section class="slide" data-notes="Read the bold name, then What it means. Class clock-in: the student was in class during duty and asks to be recorded. Janitorial review: a supervisor still checks the cleaning. Coverage holds: the secretary can keep timing students in if the supervisor is away.">
+        <p class="kicker">November 22</p>
+        <h1>Features I saved</h1>
+        <ol class="points two">
+          <li><em>01</em><div><strong>Class clock-in requests</strong><span><i>What it means</i>A student who is in class during duty can ask to have that time recorded.</span></div></li>
+          <li><em>02</em><div><strong>Janitorial supervisor review</strong><span><i>What it means</i>After the cleaning photos are taken, a supervisor still checks the work.</span></div></li>
+          <li><em>03</em><div><strong>Coverage holds</strong><span><i>What it means</i>If the supervisor is away, the department secretary can still time students in.</span></div></li>
+          <li><em>04</em><div><strong>Updated website and phone</strong><span><i>What it means</i>The same tasks were refreshed on the website and on the phone app.</span></div></li>
+        </ol>
+      </section>
+
+      <section class="slide" data-notes="Read the name, then What it means. If someone asks how the email is sent, the service is called Resend. You do not need that word to explain the feature.">
+        <p class="kicker">November 22</p>
+        <h1 class="wide">Email and the phone name</h1>
+        <ol class="points">
+          <li><em>01</em><div><strong>Password reset email</strong><span><i>What it means</i>If someone forgets their password, a temporary password is sent to their email.</span></div></li>
+          <li><em>02</em><div><strong>Application status email</strong><span><i>What it means</i>When the office changes an application, the applicant gets an email.</span></div></li>
+          <li><em>03</em><div><strong>Phone name: WoSPIS</strong><span><i>What it means</i>The name under the phone icon is WoSPIS. The full system title was too long.</span></div></li>
+        </ol>
+      </section>
+
+      <section class="slide" data-notes="Read left to right, top row first. Read the feature name, then What it means. For the last box: the website stays online while the database is updating, and a missed login can still be saved as attendance.">
+        <p class="kicker">November 23 · Morning</p>
+        <h1>Who can change what</h1>
+        <ol class="points two">
+          <li><em>01</em><div><strong>Department secretary time-in</strong><span><i>What it means</i>A secretary can time a student in while the supervisor is there.</span></div></li>
+          <li><em>02</em><div><strong>Own contact details and ID</strong><span><i>What it means</i>A student or staff member can update their own contact information and ID number.</span></div></li>
+          <li><em>03</em><div><strong>Change own username</strong><span><i>What it means</i>They can change their login name. A name already used by someone else is not accepted.</span></div></li>
+          <li><em>04</em><div><strong>Expiring announcements</strong><span><i>What it means</i>The super admin can post an announcement that expires, and choose which students see it.</span></div></li>
+          <li><em>05</em><div><strong>2 MB file limit</strong><span><i>What it means</i>A requirement file bigger than 2 MB is stopped before it is submitted.</span></div></li>
+          <li><em>06</em><div><strong>Website stays online</strong><span><i>What it means</i>The site stays up while the database updates. A missed login can still be saved as attendance.</span></div></li>
+        </ol>
+      </section>
+
+      <section class="slide" data-notes="This is the person’s own Gmail, not the school calendar. Read each feature name, then What it means.">
+        <p class="kicker">November 23 · Afternoon</p>
+        <h1>Google Calendar</h1>
+        <ol class="points">
+          <li><em>01</em><div><strong>Connect Gmail</strong><span><i>What it means</i>A student or staff member connects their own Gmail from WoSPIS.</span></div></li>
+          <li><em>02</em><div><strong>Duty, class, and holidays</strong><span><i>What it means</i>When a schedule or a holiday is saved, it is copied onto that Gmail calendar.</span></div></li>
+          <li><em>03</em><div><strong>Return to the WoSPIS website</strong><span><i>What it means</i>After Google asks for permission, they come back to fcu-wospis.com.</span></div></li>
+        </ol>
+      </section>
+
+      <section class="slide" data-notes="Read the feature name, then What it means. The email goes to the student or staff member. Cleaning has two checks: the cleaning supervisor, then the student’s own supervisor.">
+        <p class="kicker">November 23 · Evening</p>
+        <h1>Emails the person receives</h1>
+        <ol class="points two">
+          <li><em>01</em><div><strong>Duty and clock emails</strong><span><i>What it means</i>Signing in, clocking time, and a reminder to clock are sent to their email.</span></div></li>
+          <li><em>02</em><div><strong>Request emails</strong><span><i>What it means</i>The student is emailed when a request about attendance or hours changes.</span></div></li>
+          <li><em>03</em><div><strong>Penalty emails</strong><span><i>What it means</i>A penalty notice is emailed to the student, not only saved in the office record.</span></div></li>
+          <li><em>04</em><div><strong>Cleaning photos and decisions</strong><span><i>What it means</i>Clock-out photos are emailed. Then one email for the cleaning supervisor, and one for the student’s own supervisor.</span></div></li>
+          <li><em>05</em><div><strong>New account email</strong><span><i>What it means</i>When a new account is created, the person is emailed their username and password.</span></div></li>
+          <li><em>06</em><div><strong>WSPO email address</strong><span><i>What it means</i>The bottom of the email shows wspo.wospis@gmail.com. Announcement titles also stay easy to read on a dark screen.</span></div></li>
+        </ol>
+      </section>
+
+      <section class="slide" data-notes="These two work on your computer, but they are not saved with the rest of the project yet. Read the feature name, then What it means. Say that clearly before you move on.">
+        <p class="kicker">Not saved yet</p>
+        <h1 class="wide">Done on my computer, not saved with the project yet</h1>
+        <ol class="points">
+          <li><em>01</em><div><strong>Super admin holidays</strong><span><i>What it means</i>On Timesheets, a super admin can add, change, or remove holidays and class breaks. Before this, they were not allowed to.</span></div></li>
+          <li><em>02</em><div><strong>Clearer password and application emails</strong><span><i>What it means</i>These emails were redesigned so the school name, username, and password are easy to see.</span></div></li>
+        </ol>
+      </section>
+
+      <section class="slide" data-notes="This was saved tonight. Read the feature name, then What it means. A dashboard check is the screen asking the server for the latest numbers. Four workers means four of those can run at once, so one slow check does not block the others.">
+        <p class="kicker">November 23 · Tonight</p>
+        <h1>The server can do more than one thing at once</h1>
+        <ol class="points">
+          <li><em>01</em><div><strong>Four server workers</strong><span><i>What it means</i>Dashboard checks no longer wait in one line. The server handles four requests at the same time.</span></div></li>
+        </ol>
+      </section>
+
+      <section class="slide dark close" data-notes="Read this slowly and stop. November 18 is hours and the privacy notice. November 21 is offline use. November 22 is the working system and email. November 23 is accounts, the calendar, the inbox, and a faster server. Two items are still only on your computer.">
+        <div class="frame"></div>
+        <div>
+          <p class="kicker">How I close</p>
+          <h1>The system can now tell the person what happened.</h1>
+          <div class="rule"></div>
+          <p>Since November 18 I added hours selection, a privacy notice, and offline use. Then I saved the system we present, and let people fix their login, see duty on their calendar, and read the change in their email.</p>
+        </div>
+      </section>
+
+    </div>
+    <aside class="notes" id="notes"><h4>What to say</h4><div id="noteText"></div></aside>
+    <div class="bar">
+      <span>WoSPIS · What I added · Nov 18–23</span>
+      <div class="dots" id="dots"></div>
+      <span>← → move · F fullscreen · N notes</span>
+      <span id="count">1 / 9</span>
+    </div>
+  </div>
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    const dots = document.getElementById('dots');
+    const count = document.getElementById('count');
+    const notes = document.getElementById('notes');
+    const noteText = document.getElementById('noteText');
+    const bar = document.querySelector('.bar');
+    let i = 0;
+    slides.forEach((_, idx) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Go to slide ' + (idx + 1));
+      b.onclick = (e) => { e.stopPropagation(); show(idx); };
+      dots.appendChild(b);
+    });
+    function show(n) {
+      i = (n + slides.length) % slides.length;
+      slides.forEach((s, k) => s.classList.toggle('active', k === i));
+      [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
+      count.textContent = (i + 1) + ' / ' + slides.length;
+      noteText.textContent = slides[i].dataset.notes || '';
+      bar.style.setProperty('--progress', ((i + 1) / slides.length * 100) + '%');
+      history.replaceState(null, '', '#' + (i + 1));
+    }
+    document.addEventListener('keydown', (e) => {
+      if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(i + 1); }
+      if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+      if (e.key === 'Home') show(0);
+      if (e.key === 'End') show(slides.length - 1);
+      if (e.key === 'n' || e.key === 'N') notes.classList.toggle('show');
+      if (e.key === 'f' || e.key === 'F') {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      }
+    });
+    document.getElementById('slides').addEventListener('click', (e) => {
+      if (e.target.closest('button, a, input')) return;
+      show(i + (e.clientX > innerWidth / 2 ? 1 : -1));
+    });
+    const start = Math.max(0, (parseInt(location.hash.replace('#', ''), 10) || 1) - 1);
+    show(start);
+  </script>
+</body>
+</html>

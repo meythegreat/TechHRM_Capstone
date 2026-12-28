@@ -1,0 +1,4 @@
+module geolocator_apple {
+umbrella "/Applications/XAMPP/xamppfiles/htdocs/TechHRM_Capstone/techhrm_mobile/macos/Flutter/ephemeral/Packages/.packages/geolocator_apple-2.3.14/Sources/geolocator_apple/include/geolocator_apple"
+export *
+}
