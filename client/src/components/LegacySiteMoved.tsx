@@ -99,7 +99,7 @@ const LegacySiteMoved = () => {
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <a
                   href={destination}
-                  className="group inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-slate-950 shadow-lg shadow-white/10 transition hover:bg-indigo-100"
+                  className="group inline-flex items-center gap-2 rounded-xl bg-indigo-500 px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-white shadow-lg shadow-indigo-950/30 transition hover:bg-indigo-400"
                 >
                   Continue to WoSPIS
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
